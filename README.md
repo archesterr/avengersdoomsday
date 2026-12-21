@@ -17,9 +17,10 @@ Palette: emerald, jade, steel and dark iron. No red, no yellow, no white.
 | Login screen | GDM theme (asks for `sudo` once; skippable) |
 | Icons and cursor | `Doom-Icons` (about 4,600 recolored icons) and `Doom-Cursor` |
 | Terminal | GNOME Terminal / Ptyxis palette, Powerlevel10k colors, tmux, fastfetch banner |
-| Terminal magic | A summoning animation on a new terminal, Doom's reactions to failed commands and typos, `doom` command (`doom decree`, `doom say <text>`, `doom spell`, `doom off`) |
+| Terminal magic | A summoning animation on a new terminal, Doom's reactions to failed commands and typos, `doom` command (`doom decree`, `doom say <text>`, `doom spell`, `doom wallpaper`, `doom portrait`, `doom doctor`, `doom off`) |
 | Apps | btop, vim, bat, k9s, VS Code, Firefox, Chrome (manual step), GNOME Text Editor, Telegram and Obsidian theme files |
-| Extras | Breathing wallpaper (emerald mist, no extension needed), emerald window-open/close effects (installs [Burn My Windows](https://extensions.gnome.org/extension/4679/burn-my-windows/)), a Doom sound theme |
+| Wallpapers | Reads your monitor count and resolutions, downloads about 10 Doctor Doom wallpapers that fit them from [4kwallpapers.com](https://4kwallpapers.com/doctor-doom) (to your machine only), and changes them at random at login and every 30 minutes |
+| Extras | Emerald window-open/close effects (installs [Burn My Windows](https://extensions.gnome.org/extension/4679/burn-my-windows/)), a Doom sound theme |
 | Safety | A restore point before every run, per-module rollback, a full rollback and a `--dry-run` (see `ROLLBACK.md`) |
 
 ## Install
@@ -36,9 +37,24 @@ cd doom-ubuntu
 - Chrome can't be themed by script: the installer prints the one manual step (Developer mode, Load unpacked).
 - Apps are themed only if they are installed. The terminal parts expect zsh (and Powerlevel10k if you use it).
 
+## Wallpapers
+
+```bash
+doom wallpaper            # new random wallpaper now, fitted to the monitors you have today
+doom wallpaper fetch      # download more (about 10 per run)
+doom wallpaper off | on   # stop / start the automatic change (default every 30 min)
+doom portrait             # new terminal-banner portrait (emerald tones) from a random wallpaper
+```
+
+The installer reads your layout with `xrandr` (monitor count, sizes, positions). If the site has a picture made for your whole desktop (for example 3840x1080 for two 1080p screens) it downloads that; otherwise it picks the smallest size that covers a monitor and gives each screen its own picture. Pictures are saved in `~/.local/share/doom/wallpapers` on your machine, not in this repo. They belong to their artists and the site and are for personal use; the downloader makes about 12 gentle requests per run. If the site blocks scripts, put your own pictures in that folder. Needs `python3-pil` (`sudo apt install python3-pil`) to fit pictures to any layout.
+
 ## Use your own pictures
 
-The default wallpaper, avatar and login screen are generated. To use your own wallpaper, avatar or terminal portrait, put them in `art/` before installing. See [`art/README.md`](art/README.md).
+The default avatar and login screen are generated. To use your own wallpaper, avatar or terminal portrait, put them in `art/` before installing. See [`art/README.md`](art/README.md).
+
+## Something not working?
+
+Run `doom doctor` (or `bash ~/.local/share/doom/doom-doctor.sh`): it checks the terminal banner, the `doom` command, the cursor and the wallpaper, and prints the fix for each problem. The cursor changes in most apps at once, but some only after you log out and back in once.
 
 ## Rollback
 
@@ -56,7 +72,7 @@ Modules: `magic sounds windows wallpaper-anim apps icons-cursor extras ubuntu-th
 ## Status and limits
 
 - Developed for Ubuntu 24.04.x with GNOME 46. Other versions may need tweaks.
-- If you use Powerlevel10k's instant prompt, the summoning animation may be skipped; `doom summon` plays it on demand.
+- The installer moves the banner line above Powerlevel10k's instant-prompt block in `~/.zshrc`, which keeps the banner and animation working; `doom summon` plays the animation on demand.
 - The profile picture can't be rolled back by script (set it again in Settings > System > Users).
 - Not included: Discord and Spotify themes (they need client mods that break those apps' terms), a boot-screen theme.
 - Issues and screenshots welcome.

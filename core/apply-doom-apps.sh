@@ -13,7 +13,7 @@ bak() { [ -f "$1" ] && [ ! -f "$1.pre-doom" ] && cp "$1" "$1.pre-doom" || true; 
 echo "> Doom banner (replaces the greeting + system info)"
 mkdir -p "$CFG/fastfetch"
 cp -f fastfetch/doom.jsonc fastfetch/doom-logo.txt "$CFG/fastfetch/"
-cp -f doom-banner.zsh doom-magic.zsh "$DOOM/"
+cp -f doom-banner.zsh doom-magic.zsh doom-doctor.sh "$DOOM/"
 [ -f "$DOOM/doom-portrait.png" ] && ! command -v chafa >/dev/null && echo "  for the portrait run: sudo apt install -y chafa"
 Z="$HOME/.zshrc"
 BANNER='source ~/.local/share/doom/doom-banner.zsh && doom_banner'
@@ -33,6 +33,8 @@ if [ -f "$Z" ]; then
       s/^(\s*).*$/$1:  # old greeting, replaced by doom_banner/;
     }' "$Z"
   grep -qF "$BANNER" "$Z" || echo "$BANNER" >> "$Z"
+  # Powerlevel10k's instant prompt swallows console output (and the animation) unless the banner runs ABOVE its block
+  if grep -q 'p10k-instant-prompt' "$Z"; then sed -i '\|doom-banner.zsh|d' "$Z"; sed -i "1i $BANNER" "$Z"; fi
 
   # Safety: syntax check, then compare errors of a test shell before vs after. Restore on anything new.
   zcheck() {

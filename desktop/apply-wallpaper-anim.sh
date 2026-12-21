@@ -10,6 +10,7 @@ set_wall() { gsettings set org.gnome.desktop.background picture-uri "$1"; gsetti
              gsettings set org.gnome.desktop.background picture-options 'spanned'; }
 if [ "${1:-}" = "--off" ]; then set_wall "$STATIC"; echo "  ✓ wallpaper: static"; exit 0; fi
 
+[ -x "$DOOM/doom-wallpaper" ] && "$DOOM/doom-wallpaper" off >/dev/null 2>&1 || true   # one or the other
 cp -f "$BASE" "$ANIM/base.jpg"; cp -f anim/doom-wallpaper-pulse.jpg "$ANIM/pulse.jpg"; if ls ../art/wallpaper.* >/dev/null 2>&1; then   # your own wallpaper: derive its brighter "breath" (needs python3-pil, else it stays still)
   python3 -c 'import sys;from PIL import Image,ImageEnhance as E;E.Brightness(Image.open(sys.argv[1]).convert("RGB")).enhance(1.4).save(sys.argv[2],quality=92)' "$ANIM/base.jpg" "$ANIM/pulse.jpg" 2>/dev/null || cp -f "$ANIM/base.jpg" "$ANIM/pulse.jpg"
 fi

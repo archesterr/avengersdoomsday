@@ -56,6 +56,16 @@ m_wallpaper_anim() {
   fi
   run rm -rf "$DOOM/anim" "$ST/wallpaper.prev"; say "wallpaper is static again"
 }
+m_wallpapers() {
+  [ -x "$DOOM/doom-wallpaper" ] && run "$DOOM/doom-wallpaper" off
+  if gsettings get org.gnome.desktop.background picture-uri 2>/dev/null | grep -q '/doom/current/'; then
+    local prev; prev=$(cat "$ST/wallpaper.prev" 2>/dev/null); [ -n "$prev" ] || prev="'file://$DOOM/doom-wallpaper-3840x1080.jpg'"
+    run gsettings set org.gnome.desktop.background picture-uri "${prev//\'/}"
+    run gsettings set org.gnome.desktop.background picture-uri-dark "${prev//\'/}"
+    run gsettings set org.gnome.desktop.screensaver picture-uri "${prev//\'/}"
+  fi
+  run rm -rf "$DOOM/current"; say "wallpaper rotation off (downloaded pictures stay in $DOOM/wallpapers; --purge deletes them)"
+}
 m_apps() { run rm -rf "$DOOM/app-themes"; say "app theme files removed (switch Telegram/Obsidian themes back in the apps themselves)"; }
 m_icons_cursor() {
   if [ "$DRY" = 1 ]; then say "[dry-run] undo-icons-cursor.sh"; else bash "$HERE/undo-icons-cursor.sh"; fi
@@ -120,13 +130,14 @@ m_wallpaper() {   # only with --wallpaper: your pre-Doom wallpaper if recorded, 
   say "wallpaper + lock screen back to before-Doom (or Ubuntu's); profile picture: Settings > System > Users"
 }
 
-ORDER=(magic sounds windows wallpaper_anim apps icons_cursor extras ubuntu_theme terminal gdm)
+ORDER=(magic sounds windows wallpapers wallpaper_anim apps icons_cursor extras ubuntu_theme terminal gdm)
 status() {
   local ok
   chk() { if eval "$2" >/dev/null 2>&1; then printf '  ● %-15s installed\n' "$1"; else printf '  ○ %-15s not installed\n' "$1"; fi; }
   chk magic          "[ -f $DOOM/doom-magic.zsh ]"
   chk sounds         "[ -d $HOME/.local/share/sounds/Doom ]"
   chk windows        "[ -f $CFG/burn-my-windows/profiles/doom.conf ]"
+  chk wallpapers     "[ -f $HOME/.config/systemd/user/doom-wallpaper.timer ]"
   chk wallpaper-anim "[ -f $DOOM/anim/doom-breathe.xml ]"
   chk apps           "[ -d $DOOM/app-themes ]"
   chk icons-cursor   "[ -d $HOME/.local/share/icons/Doom-Icons ]"
@@ -146,7 +157,7 @@ usage() { cat <<'U'
   doom-rollback.sh <module>... [flags]    undo only these
   doom-rollback.sh all [flags]            undo everything below, in a safe order
   doom-rollback.sh restore-snapshot DIR   put back a restore point taken before Doom ran
-modules: magic sounds windows wallpaper-anim apps icons-cursor extras ubuntu-theme terminal gdm
+modules: magic sounds windows wallpapers wallpaper-anim apps icons-cursor extras ubuntu-theme terminal gdm
 flags:   --dry-run   show what would happen, change nothing
          --factory   also reset theme/icons/cursor/dark-mode to Ubuntu's own defaults
          --wallpaper also put wallpaper + lock screen back to before-Doom/Ubuntu's (default: Doom wallpaper stays)

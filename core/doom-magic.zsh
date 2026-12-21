@@ -71,7 +71,10 @@ doom() {
     anim)   if [[ $2 == off ]]; then mkdir -p ${_DOOM_ANIM_FILE:h}; : > $_DOOM_ANIM_FILE; _doom_line "Summoning animation off."
             else rm -f $_DOOM_ANIM_FILE; _doom_line "Summoning animation on."; fi ;;
     summon) DOOM_NO_ANIM= doom_summon ;;
-    *)      print -r -- "${_dG}doom${_dR} ${_dS}decree${_dR} · ${_dS}say <text>${_dR} · ${_dS}spell${_dR} · ${_dS}summon${_dR} · ${_dS}anim on|off${_dR} · ${_dS}off|on${_dR}" ;;
+    wallpaper) shift; "$HOME/.local/share/doom/doom-wallpaper" "${@:-rotate}" ;;
+    portrait)  shift; "$HOME/.local/share/doom/doom-wallpaper" portrait "$@" ;;
+    doctor)    bash "$HOME/.local/share/doom/doom-doctor.sh" ;;
+    *)      print -r -- "${_dG}doom${_dR} ${_dS}decree${_dR} · ${_dS}say <text>${_dR} · ${_dS}spell${_dR} · ${_dS}summon${_dR} · ${_dS}wallpaper [fetch|off|on]${_dR} · ${_dS}portrait${_dR} · ${_dS}anim on|off${_dR} · ${_dS}off|on${_dR} · ${_dS}doctor${_dR}" ;;
   esac
 }
 

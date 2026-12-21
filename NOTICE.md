@@ -19,6 +19,10 @@ Yaru is copyright its contributors (Canonical Ltd. and the Yaru team).
 
 - [Burn My Windows](https://github.com/Schneegans/Burn-My-Windows) by Simon Schneegans, GPL-3.0.
 
+## Downloaded on your machine, not included
+
+- Wallpapers fetched by `doom wallpaper fetch` from [4kwallpapers.com](https://4kwallpapers.com/doctor-doom) are the work of their artists and rights holders. They are stored only in your home folder, for personal use, and are never part of this repository.
+
 ## Trademarks
 
 Doctor Doom, Latveria and related names are trademarks of Marvel. This project is an unofficial fan theme

@@ -8,7 +8,7 @@ Everything Doom does can be undone. Pick the smallest step that fixes your probl
 | no more Doom comments after commands | `doom off`  (back: `doom on`) |
 | no summoning animation | `doom anim off` |
 | a plain shell for one session | `DOOM_OFF=1 DOOM_NO_ANIM=1 zsh` |
-| wallpaper static instead of breathing | `~/.local/share/doom/rollback/doom-rollback.sh wallpaper-anim` |
+| wallpaper static instead of breathing | `~/.local/share/doom/rollback/doom-rollback.sh wallpapers wallpaper-anim` |
 
 ## Level 1 — undo one piece
 ```

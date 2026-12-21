@@ -5,7 +5,7 @@ To use your own, drop files here **before** running `./apply-everything.sh`:
 
 | file | what it becomes |
 |---|---|
-| `wallpaper.jpg` (or `.png`) | wallpaper + lock screen. 3840x1080 fits two 1920x1080 monitors |
+| `wallpaper.jpg` (or `.png`) | your own wallpaper; it joins the random rotation with the downloaded ones |
 | `avatar.png` | your profile picture, 512x512 |
 | `portrait.png` | the picture shown next to the text in new terminals (square, ~300 px; needs `chafa`). Without it the terminal shows a text crest |
 

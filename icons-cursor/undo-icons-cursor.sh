@@ -10,4 +10,7 @@ ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 rm -rf "$ICONS/Doom-Icons" "$ICONS/Doom-Cursor"
 if [ -f "$HOME/.icons/default/index.theme.pre-doom" ]; then mv "$HOME/.icons/default/index.theme.pre-doom" "$HOME/.icons/default/index.theme"
 else rm -f "$HOME/.icons/default/index.theme"; fi
+rm -f "$HOME/.config/environment.d/50-doom-cursor.conf"
+for v in 3.0 4.0; do f="$HOME/.config/gtk-$v/settings.ini"
+  [ -f "$f.pre-doom" ] && mv -f "$f.pre-doom" "$f"; done
 rm -f "$STATE"; echo "  ✓ icons/cursor restored"

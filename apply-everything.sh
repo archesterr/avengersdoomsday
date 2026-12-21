@@ -21,9 +21,10 @@ echo; echo "════ 1/8 Desktop, terminal, prompt, terminal magic ═══
 echo; echo "════ 2/8 Ubuntu theme (windows, top bar, GNOME apps) ════"; bash ubuntu/apply-ubuntu-theme.sh
 echo; echo "════ 3/8 Dock, Text Editor, Firefox ════"; bash extras/apply-extras.sh
 echo; echo "════ 4/8 Icons and mouse cursor ════"; bash icons-cursor/apply-icons-cursor.sh
-echo; echo "════ 5/8 Sounds, breathing wallpaper, window effects ════"
+echo; echo "════ 5/8 Sounds, wallpapers, window effects ════"
 bash desktop/apply-sounds.sh || echo "  sounds skipped"
-bash desktop/apply-wallpaper-anim.sh || echo "  animated wallpaper skipped"
+# random Doom wallpapers fitted to your screens; if none can be downloaded, the breathing emerald wallpaper instead
+bash desktop/apply-wallpapers.sh || bash desktop/apply-wallpaper-anim.sh || echo "  wallpaper step skipped"
 bash desktop/apply-windows.sh || echo "  window effects skipped"
 echo; echo "════ 6/8 Telegram / Obsidian theme files ════"; bash apps/apply-apps.sh || true
 echo; echo "════ 7/8 Login screen (asks for your password) ════"
