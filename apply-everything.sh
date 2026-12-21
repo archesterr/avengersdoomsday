@@ -65,7 +65,7 @@ bad=$(echo "$sel" | grep -vxF "$(doom_ids)" | grep . || true)
 export DOOM_SELECTED=$(echo "$sel" | grep . | paste -sd, -)
 [ -n "$DOOM_SELECTED" ] || { echo "Nothing selected - nothing changed."; exit 0; }
 mkdir -p "$(dirname "$SAVED")"
-prev=$(tr ',' '\n' < "$SAVED" 2>/dev/null || true)
+prev=$( { [ -f "$SAVED" ] && tr ',' '\n' < "$SAVED"; } || true)
 if [ "$mode" = only ]; then   # adding a part doesn't forget the rest of your choice
   printf '%s\n%s\n' "$prev" "$sel" | grep . | sort -u | paste -sd, - > "$SAVED"
 else

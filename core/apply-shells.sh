@@ -26,12 +26,17 @@ safe_edit() {
   rm -f "$snap"
 }
 
+# One character at a time: our own lines come back if the other kit paused them, the other kit's lines are paused.
+OTHER=stark   # the other character kit
+for f in "$HOME/.zshrc" "$HOME/.bashrc"; do [ -f "$f" ] && sed -i "s|^# paused by $OTHER-ubuntu: ||" "$f"; done
+rm -f "$CFG/fish/conf.d/doom.fish.paused"
+
 if want zsh && has zsh; then
-  Z="$HOME/.zshrc"; LINE='source ~/.local/share/doom/doom.zsh'
+  Z="$HOME/.zshrc"; LINE='[[ -r ~/.local/share/doom/doom.zsh ]] && source ~/.local/share/doom/doom.zsh'
   touch "$Z"; bak "$Z"
   zedit() {
     # drop older Doom banner lines, then put ours FIRST: above Powerlevel10k's instant prompt, which would swallow it
-    sed -i -e '\|doom-banner.zsh|d' -e '\|doom-magic.zsh|d' -e '\|^source ~/.local/share/doom/doom.zsh$|d' "$Z"
+    sed -i -e '\|doom-banner.zsh|d' -e '\|doom-magic.zsh|d' -e '\|^[^#].*\.local/share/doom/doom\.zsh|d' "$Z"
     if [ -s "$Z" ]; then sed -i "1i $LINE" "$Z"; else echo "$LINE" > "$Z"; fi
   }
   safe_edit "$Z" "zsh -n" zedit
@@ -52,4 +57,10 @@ if want fish && has fish; then
   echo "  ✓ fish  (~/.config/fish/conf.d/doom.fish)"
 fi
 
+for f in "$HOME/.zshrc" "$HOME/.bashrc"; do
+  if [ -f "$f" ] && grep -q "^[^#].*\.local/share/$OTHER/" "$f"; then
+    sed -i -E "s|^([^#].*\.local/share/$OTHER/.*)$|# paused by doom-ubuntu: \1|" "$f"; echo "  (paused $OTHER-ubuntu's lines in $f - one character per terminal)"
+  fi
+done
+[ -f "$CFG/fish/conf.d/$OTHER.fish" ] && mv -f "$CFG/fish/conf.d/$OTHER.fish" "$CFG/fish/conf.d/$OTHER.fish.paused" && echo "  (paused $OTHER-ubuntu in fish)"
 echo "  Open a new terminal. Try: doom fire · doom vortex · doom storm · doom spell · doom say Kneel"

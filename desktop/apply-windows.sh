@@ -8,9 +8,9 @@ ST="$HOME/.local/share/doom/state"; mkdir -p "$ST"
 PROF="${XDG_CONFIG_HOME:-$HOME/.config}/burn-my-windows/profiles"
 
 # the emerald profile (any existing profiles are moved aside, rollback puts them back)
-if ls "$PROF"/*.conf >/dev/null 2>&1 && [ ! -f "$PROF/doom.conf" ]; then
-  mkdir -p "$PROF.pre-doom"; mv "$PROF"/*.conf "$PROF.pre-doom/"
-fi
+for f in "$PROF"/*.conf; do                  # any other profile (yours, or the other character kit's) is moved aside
+  [ -f "$f" ] && [ "$(basename "$f")" != doom.conf ] && { mkdir -p "$PROF.pre-doom"; mv -f "$f" "$PROF.pre-doom/"; }
+done
 mkdir -p "$PROF"
 cat > "$PROF/doom.conf" <<'CONF'
 [burn-my-windows-profile]
