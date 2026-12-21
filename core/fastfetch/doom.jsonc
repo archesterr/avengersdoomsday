@@ -1,0 +1,28 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/doom-logo.txt",
+    // 1 = iron crown (steel), 2 = shield (jade), 3 = sorcery glow
+    "color": { "1": "38;2;168;188;174", "2": "38;2;63;138;92", "3": "38;2;78;224;143" },
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": " ▶ ",
+    "color": {
+      "keys": "38;2;111;207;151",
+      "title": "38;2;78;224;143",
+      "separator": "38;2;63;138;92",
+      "output": "38;2;184;201;188"
+    },
+    // usage percentages: low / mid / high all stay in Doom greens
+    "percent": { "color": { "green": "38;2;111;207;151", "yellow": "38;2;159;224;184", "red": "38;2;78;224;143" } }
+  },
+  "modules": [
+    { "type": "title", "color": { "user": "38;2;78;224;143", "at": "38;2;63;138;92", "host": "38;2;159;224;184" } },
+    { "type": "separator", "string": "─" },
+    "os", "kernel", "uptime", "packages", "shell", "de", "terminal",
+    "cpu", "gpu", "memory", "disk",
+    "break", "colors"
+  ]
+}

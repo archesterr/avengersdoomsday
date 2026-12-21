@@ -1,0 +1,13 @@
+/* Doom for Obsidian: Settings > Appearance > CSS snippets (put this file in <vault>/.obsidian/snippets/) */
+.theme-dark {
+  --background-primary: #070c09; --background-primary-alt: #0b140f;
+  --background-secondary: #0b140f; --background-secondary-alt: #070c09;
+  --background-modifier-border: #1c3125; --background-modifier-hover: #14221a;
+  --text-normal: #b8c9bc; --text-muted: #74968a; --text-faint: #4f6b5f;
+  --text-accent: #4ee08f; --text-accent-hover: #6fcf97;
+  --interactive-accent: #3f8a5c; --interactive-accent-hover: #4ee08f;
+  --text-selection: rgba(63, 138, 92, 0.35);
+  --link-color: #4ee08f; --link-color-hover: #9fe0b8;
+  --color-red: #5f8a80; --color-orange: #74968a; --color-yellow: #9fe0b8; --color-green: #4ee08f;
+  --color-cyan: #7fc4ad; --color-blue: #5fa37a; --color-purple: #3f8a5c; --color-pink: #6fcf97;
+}

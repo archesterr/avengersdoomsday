@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Doom
+Comment=Tolling bells and dark drones for Doom's realm (original, synthesized)
+Inherits=Yaru,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

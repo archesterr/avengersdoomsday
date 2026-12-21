@@ -1,0 +1,79 @@
+# Doom skin for k9s
+k9s:
+  body:
+    fgColor: "#b8c9bc"
+    bgColor: default
+    logoColor: "#9fe0b8"
+  prompt:
+    fgColor: "#b8c9bc"
+    bgColor: default
+    suggestColor: "#3f8a5c"
+  info:
+    fgColor: "#5fa37a"
+    sectionColor: "#b8c9bc"
+  dialog:
+    fgColor: "#b8c9bc"
+    bgColor: default
+    buttonFgColor: "#070c09"
+    buttonBgColor: "#3f8a5c"
+    buttonFocusFgColor: "#070c09"
+    buttonFocusBgColor: "#9fe0b8"
+    labelFgColor: "#9fe0b8"
+    fieldFgColor: "#b8c9bc"
+  frame:
+    border:
+      fgColor: "#2a3a30"
+      focusColor: "#5fa37a"
+    menu:
+      fgColor: "#b8c9bc"
+      keyColor: "#6fcf97"
+      numKeyColor: "#9fe0b8"
+    crumbs:
+      fgColor: "#070c09"
+      bgColor: "#3f8a5c"
+      activeColor: "#9fe0b8"
+    status:
+      newColor: "#7fc4ad"
+      modifyColor: "#9fe0b8"
+      addColor: "#6fcf97"
+      errorColor: "#4ee08f"
+      highlightColor: "#9fe0b8"
+      killColor: "#6f817a"
+      completedColor: "#2a3a30"
+    title:
+      fgColor: "#b8c9bc"
+      bgColor: default
+      highlightColor: "#9fe0b8"
+      counterColor: "#6fcf97"
+      filterColor: "#5fa37a"
+  views:
+    charts:
+      bgColor: default
+      defaultDialColors: ["#3f8a5c", "#4ee08f"]
+      defaultChartColors: ["#3f8a5c", "#4ee08f"]
+    table:
+      fgColor: "#b8c9bc"
+      bgColor: default
+      cursorFgColor: "#070c09"
+      cursorBgColor: "#5fa37a"
+      markColor: "#9fe0b8"
+      header:
+        fgColor: "#9fe0b8"
+        bgColor: default
+        sorterColor: "#6fcf97"
+    xray:
+      fgColor: "#b8c9bc"
+      bgColor: default
+      cursorColor: "#5fa37a"
+      graphicColor: "#3f8a5c"
+      showIcons: false
+    yaml:
+      keyColor: "#9fe0b8"
+      colonColor: "#6f817a"
+      valueColor: "#b8c9bc"
+    logs:
+      fgColor: "#b8c9bc"
+      bgColor: default
+      indicator:
+        fgColor: "#9fe0b8"
+        bgColor: default

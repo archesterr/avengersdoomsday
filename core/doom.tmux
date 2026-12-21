@@ -1,0 +1,10 @@
+# Doom tmux colors
+set -g status-style "bg=#070c09,fg=#b8c9bc"
+set -g status-left "#[bg=#3f8a5c,fg=#070c09,bold] #S #[default] "
+set -g status-right "#[fg=#5fa37a]%H:%M #[fg=#2a3a30]| #[fg=#6fcf97]#h "
+set -g window-status-format " #I:#W "
+set -g window-status-current-format "#[bg=#5fa37a,fg=#070c09,bold] #I:#W "
+set -g pane-border-style "fg=#2a3a30"
+set -g pane-active-border-style "fg=#5fa37a"
+set -g message-style "bg=#10201a,fg=#9fe0b8"
+set -g mode-style "bg=#3f8a5c,fg=#070c09"

@@ -1,0 +1,4 @@
+/* DOOM-THEME: dark iron new-tab and home pages */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  body, html { background-color: #070c09 !important; color: #b8c9bc !important; }
+}
