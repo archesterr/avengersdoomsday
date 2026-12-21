@@ -25,8 +25,14 @@ print([x for x in l if x != u])
 PY
 }
 
-m_magic() {
-  run rm -f "$DOOM/doom-magic.zsh" "$CFG/doom/off" "$CFG/doom/no-anim"; say "terminal magic removed (open a new terminal)"
+m_magic() {   # the doom command + Doom in bash, zsh and fish
+  local f
+  for f in "$HOME/.zshrc" "$HOME/.bashrc"; do
+    [ -f "$f" ] && [ "$DRY" = 0 ] && sed -i -e '\|\.local/share/doom/doom\.zsh|d' -e '\|\.local/share/doom/doom\.bash|d' -e '\|doom-banner\.zsh|d' "$f"
+  done
+  run rm -f "$DOOM/doom" "$DOOM/doom-env.sh" "$DOOM/doom.zsh" "$DOOM/doom.bash" "$DOOM/doom-magic.zsh" "$DOOM/doom-banner.zsh" \
+    "$HOME/.local/bin/doom" "$CFG/fish/conf.d/doom.fish" "$CFG/doom/off" "$CFG/doom/no-anim"
+  say "doom command and shell magic removed from bash, zsh and fish (open a new terminal)"
 }
 m_sounds() {
   local prev; prev=$(cat "$ST/sound.prev" 2>/dev/null | tr -d "'")
@@ -103,10 +109,10 @@ m_ubuntu_theme() {
 }
 m_terminal() {
   local f u P k
-  for f in "$HOME/.zshrc" "$HOME/.p10k.zsh" "$HOME/.vimrc" "$CFG/btop/btop.conf" "$CFG/k9s/config.yaml" "$CFG/Code/User/settings.json"; do restore "$f"; done
+  for f in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.p10k.zsh" "$HOME/.vimrc" "$CFG/btop/btop.conf" "$CFG/k9s/config.yaml" "$CFG/Code/User/settings.json"; do restore "$f"; done
   command -v bat >/dev/null && restore "$(bat --config-file 2>/dev/null)"
   [ -f "$HOME/.tmux.conf" ] && [ "$DRY" = 0 ] && sed -i '\|doom/doom.tmux|d' "$HOME/.tmux.conf"
-  [ -f "$HOME/.zshrc" ] && [ "$DRY" = 0 ] && sed -i '\|\.local/share/doom/|d' "$HOME/.zshrc"   # any Doom line the backup predates
+  for f in "$HOME/.zshrc" "$HOME/.bashrc"; do [ -f "$f" ] && [ "$DRY" = 0 ] && sed -i '\|\.local/share/doom/|d' "$f"; done   # any Doom line the backup predates
   run rm -f "$HOME/.zshrc.before-banner" "$CFG/btop/themes/doom.theme" "$HOME/.vim/colors/doom.vim" "$CFG/k9s/skins/doom.yaml" "$CFG/fastfetch/doom.jsonc" "$CFG/fastfetch/doom-logo.txt" "$HOME/.local/share/org.gnome.Ptyxis/palettes/doom.palette" "${XDG_CACHE_HOME:-$HOME/.cache}/doom-portrait.ans"
   if command -v gnome-terminal >/dev/null; then
     for u in $(gsettings get org.gnome.Terminal.ProfilesList list 2>/dev/null | tr -d "[]',"); do
@@ -134,7 +140,7 @@ ORDER=(magic sounds windows wallpapers wallpaper_anim apps icons_cursor extras u
 status() {
   local ok
   chk() { if eval "$2" >/dev/null 2>&1; then printf '  ● %-15s installed\n' "$1"; else printf '  ○ %-15s not installed\n' "$1"; fi; }
-  chk magic          "[ -f $DOOM/doom-magic.zsh ]"
+  chk magic          "[ -x $DOOM/doom ]"
   chk sounds         "[ -d $HOME/.local/share/sounds/Doom ]"
   chk windows        "[ -f $CFG/burn-my-windows/profiles/doom.conf ]"
   chk wallpapers     "[ -f $HOME/.config/systemd/user/doom-wallpaper.timer ]"
@@ -143,7 +149,7 @@ status() {
   chk icons-cursor   "[ -d $HOME/.local/share/icons/Doom-Icons ]"
   chk extras         "[ -f $HOME/.local/share/gtksourceview-5/styles/doom.xml ]"
   chk ubuntu-theme   "[ -d $HOME/.themes/Doom ]"
-  chk terminal       "grep -q doom-banner $HOME/.zshrc"
+  chk terminal       "grep -qs doom/ $HOME/.zshrc $HOME/.bashrc"
   chk gdm            "readlink -f /usr/share/gnome-shell/gdm-theme.gresource | grep -q /Doom/"
   echo "  restore points: $(ls -1d "$DOOM"/backup/2* 2>/dev/null | wc -l)  (in $DOOM/backup)"
 }

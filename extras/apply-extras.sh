@@ -3,9 +3,11 @@
 set -euo pipefail
 trap 'echo "!! FAILED at apply-extras.sh line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")"
+. ../lib.sh
 
 has_key() { gsettings list-keys "$1" 2>/dev/null | grep -qx "$2"; }
 
+if want dock; then
 echo "> Dock (dark iron background, emerald running dots)"
 D=org.gnome.shell.extensions.dash-to-dock
 if has_key $D custom-background-color; then
@@ -19,7 +21,9 @@ if has_key $D custom-background-color; then
 else
   echo "  Ubuntu Dock settings not found - skipped"
 fi
+fi
 
+if want texteditor; then
 echo "> Code colors for GNOME Text Editor and gedit"
 for v in gtksourceview-5 gtksourceview-4; do
   mkdir -p "$HOME/.local/share/$v/styles"
@@ -30,7 +34,9 @@ if has_key org.gnome.TextEditor style-scheme; then
   gsettings set org.gnome.TextEditor style-variant 'dark'
 fi
 has_key org.gnome.gedit.preferences.editor scheme && gsettings set org.gnome.gedit.preferences.editor scheme 'doom'
+fi
 
+if want firefox; then
 echo "> Firefox (applies next time Firefox starts)"
 found=0
 for base in "$HOME/snap/firefox/common/.mozilla/firefox" "$HOME/.mozilla/firefox"; do
@@ -55,3 +61,4 @@ for base in "$HOME/snap/firefox/common/.mozilla/firefox" "$HOME/.mozilla/firefox
   done < <(awk -F= '/^Path=/{print $2}' "$base/profiles.ini")
 done
 [ "$found" = 1 ] || echo "  no Firefox profile found - skipped"
+fi

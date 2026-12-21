@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""doom - Doctor Doom in your terminal. Works from any shell (bash, zsh, fish, ...).
+
+  doom                    this help
+  doom banner             the portrait + decree shown in new terminals
+  doom decree             one of Doom's decrees
+  doom say <text>         Doom's portrait with a speech bubble
+  doom spell              emerald rune rain             (any key stops a visual)
+  doom fire               emerald hellfire
+  doom vortex             a spinning rune circle opens a portal
+  doom storm              Latverian lightning storm
+  doom ritual             fire, then the vortex
+  doom summon             the summoning animation from a new terminal
+  doom wallpaper [fetch|off|on|status]   random wallpapers fitted to your monitors
+  doom portrait [FILE]    new banner portrait
+  doom off | on           reactions to your commands off / on
+  doom anim off | on      the opening animation off / on
+  doom doctor             check what works and how to fix the rest
+"""
+import os, random, select, shutil, signal, subprocess, sys, textwrap, time, math
+
+HOME = os.path.expanduser("~")
+DOOM = os.path.join(HOME, ".local/share/doom")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "doom")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "doom-portrait.ans")
+OFF, NOANIM = os.path.join(CFG, "off"), os.path.join(CFG, "no-anim")
+OUT = sys.stdout
+
+# palette: emerald, jade, mint, steel, iron. Nothing else.
+def fg(r, g, b): return f"\x1b[38;2;{r};{g};{b}m"
+def bg(r, g, b): return f"\x1b[48;2;{r};{g};{b}m"
+G, M, F, J, S, T, P, R, B = fg(78, 224, 143), fg(111, 207, 151), fg(159, 224, 184), fg(63, 138, 92), \
+    fg(168, 188, 174), fg(184, 201, 188), fg(159, 224, 184), "\x1b[0m", "\x1b[1m"
+RUNES = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ"
+SHADES = [(47, 107, 72), (63, 138, 92), (95, 163, 122), (78, 224, 143), (159, 224, 184)]
+
+DECREES = [
+    "Doom does not ask the machine. Doom commands it.", "Science and sorcery bend to a single will.",
+    "Every cluster in this realm answers to Doom.", "There is no outage Doom cannot outlast.",
+    "Lesser engineers hope. Doom ensures.", "The pods may crash. Doom does not.",
+    "Doom has already read the logs you fear to open.", "Doubt is a luxury Doom never purchased.",
+    "Production trembles. Deploy with confidence.", "This kingdom was built one commit at a time.",
+    "Kneel, terminal. Your sovereign has returned.", "Mercy is for staging. Production gets perfection.",
+    "Every root cause reveals itself before Doom.", "The night belongs to Doom, and so does this shell.",
+    "Even the kernel listens when Doom speaks.", "Iron will. Emerald fire. Zero downtime.",
+    "Doom was debugging before your language had a compiler.",
+]
+NOTFOUND = ["Doom knows no '{}'. Speak properly.", "'{}'? Such a word does not exist in Latveria.",
+            "Even Doom cannot summon what does not exist: {}", "Doom does not recognize '{}'. The machine trembles."]
+FAILED = ["Insolent code. Doom will not forgive it.", "That command has failed Doom.",
+          "Incompetence. Even the kernel winced.", "Doom is displeased. Read your logs, mortal.",
+          "A failure. Doom has seen worse. Barely."]
+DONE = ["The deed is done.", "Doom's patience is rewarded.", "Complete, as Doom foresaw."]
+PRE = [(("git push",), "Your will travels to the remote realm."),
+       (("ssh ",), "Doom extends his reach across the network."),
+       (("kubectl delete", "rm -rf", "rm -fr"), "Destruction is also a form of order.")]
+
+
+def line(msg, err=False):
+    (sys.stderr if err else OUT).write(f"{M}✦ {msg}{R}\n")
+
+
+def is_on():
+    return not os.environ.get("DOOM_OFF") and not os.path.exists(OFF)
+
+
+def size():
+    s = shutil.get_terminal_size((80, 24)); return s.columns, s.lines
+
+
+class Screen:
+    """Alternate screen, hidden cursor, keypress or Ctrl+C stops; always restores the terminal."""
+    def __init__(self, alt=True): self.alt, self.old = alt, None
+    def __enter__(self):
+        try:
+            import termios, tty
+            self.fd = sys.stdin.fileno(); self.old = termios.tcgetattr(self.fd); tty.setcbreak(self.fd)
+        except Exception:
+            self.old = None
+        OUT.write(("\x1b[?1049h\x1b[2J" if self.alt else "") + "\x1b[?25l"); OUT.flush()
+        signal.signal(signal.SIGINT, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
+        return self
+    def key(self, t):
+        if self.old is None: time.sleep(t); return False
+        r, _, _ = select.select([sys.stdin], [], [], t)
+        if r: os.read(self.fd, 64); return True
+        return False
+    def __exit__(self, *a):
+        OUT.write("\x1b[0m\x1b[?25h" + ("\x1b[?1049l" if self.alt else "")); OUT.flush()
+        if self.old is not None:
+            import termios; termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old)
+        return a[0] is KeyboardInterrupt
+
+
+def tty_ok():
+    return OUT.isatty() and os.environ.get("TERM", "dumb") != "dumb"
+
+
+# ── visuals ──────────────────────────────────────────────────────────────────
+def summon(force=False):
+    if not tty_ok() or size()[0] < 70: return
+    if not force and (os.environ.get("DOOM_NO_ANIM") or os.path.exists(NOANIM)): return
+    H, W, N = 12, 58, int(os.environ.get("DOOM_ANIM_FRAMES", 14))
+    glyphs = RUNES + "✦✧◈◇∙"
+    pool = [fg(*random.choice(SHADES)) + random.choice(glyphs) for _ in range(300)]
+    with Screen(alt=False) as sc:
+        OUT.write("\n" * H)
+        for k in range(1, N + 1):
+            t = k / N; dens = 4 * t * (1 - t)
+            rows = ["  " + "".join(random.choice(pool) if random.random() < dens else " " for _ in range(W)) + R for _ in range(H)]
+            OUT.write(f"\x1b[{H}A" + "\n".join(rows) + "\n"); OUT.flush()
+            if sc.key(0.03): break
+        OUT.write(f"\x1b[{H}A\x1b[J")
+
+
+def spell(secs=3.0):
+    if not tty_ok(): return
+    C, Rr = size(); heads = {c: random.randint(-Rr, 0) for c in range(1, C + 1, 2)}
+    with Screen() as sc:
+        end = time.time() + secs
+        while time.time() < end:
+            out = []
+            for c, y in heads.items():
+                for dy, col in ((0, F), (1, G), (4, J)):
+                    if 1 <= y - dy <= Rr: out.append(f"\x1b[{y - dy};{c}H{col}{random.choice(RUNES)}")
+                if 1 <= y - 9 <= Rr: out.append(f"\x1b[{y - 9};{c}H ")
+                heads[c] = y + 1 if y <= Rr + 10 else -random.randint(0, Rr)
+            OUT.write("".join(out)); OUT.flush()
+            if sc.key(0.04): break
+    line(random.choice(DECREES))
+
+
+FIRE = []
+for i in range(37):  # dark iron -> jade -> emerald -> mint, like the classic Doom fire but green
+    t = i / 36
+    stops = [(0, (7, 12, 9)), (.25, (20, 48, 32)), (.5, (47, 107, 72)), (.7, (63, 160, 100)), (.85, (78, 224, 143)), (1, (190, 240, 210))]
+    for (a, c0), (b, c1) in zip(stops, stops[1:]):
+        if a <= t <= b:
+            u = (t - a) / (b - a); FIRE.append(tuple(round(c0[k] + (c1[k] - c0[k]) * u) for k in range(3))); break
+
+
+def fire(secs=6.0):
+    if not tty_ok(): return
+    C, Rr = size(); W, H = C, (Rr - 1) * 2
+    px = [0] * (W * H)
+    for x in range(W): px[(H - 1) * W + x] = 36
+    with Screen() as sc:
+        start = time.time(); dying = False
+        while True:
+            el = time.time() - start
+            if el > secs and not dying:
+                dying = True
+                for x in range(W): px[(H - 1) * W + x] = 0
+            if dying and el > secs + 2.2: break
+            for y in range(1, H):                       # spread: each pixel cools and drifts upward
+                row, up = y * W, (y - 1) * W
+                for x in range(W):
+                    v = px[row + x]
+                    if v == 0: px[up + x] = 0; continue
+                    r = random.getrandbits(2)
+                    nx = x - r + 1
+                    if 0 <= nx < W: px[up + nx] = max(0, v - (r & 1))
+            out = ["\x1b[H"]
+            for y in range(0, H - 1, 2):                # two pixels per cell: ▀ = top in fg, bottom in bg
+                last = None; a, b = y * W, (y + 1) * W
+                for x in range(W):
+                    key = (px[a + x], px[b + x])
+                    if key != last:
+                        out.append(f"\x1b[38;2;{FIRE[key[0]][0]};{FIRE[key[0]][1]};{FIRE[key[0]][2]};48;2;{FIRE[key[1]][0]};{FIRE[key[1]][1]};{FIRE[key[1]][2]}m")
+                        last = key
+                    out.append("▀")
+                out.append("\x1b[0m\n" if y < H - 3 else "\x1b[0m")
+            OUT.write("".join(out)); OUT.flush()
+            if sc.key(0.035): break
+    line("The fire answers only to Doom.")
+
+
+def vortex(secs=4.5):
+    if not tty_ok(): return
+    C, Rr = size(); cx, cy = C / 2, Rr / 2
+    big = min(cy - 1, C / 4.4)
+    rings = [(big * f, d) for f, d in ((1.0, .8), (0.78, -1.3), (0.56, 1.9), (0.34, -2.8), (0.16, 4.0))]
+    with Screen() as sc:
+        start = time.time()
+        while (el := time.time() - start) < secs:
+            grow = min(1, el / 1.2); pulse = 0.5 + 0.5 * math.sin(el * 7)
+            cells = {}
+            for i, (rad, spin) in enumerate(rings):
+                rr = rad * grow; n = max(6, int(2 * math.pi * rr * 1.6 / 2))     # a rune every ~2 columns: solid rings
+                for k in range(n):
+                    a = 2 * math.pi * k / n + el * spin
+                    x, y = int(cx + rr * 2.1 * math.cos(a)), int(cy + rr * math.sin(a))
+                    lvl = max(0, min(4, 4 - i // 2 - (0 if (k + int(el * 8)) % 5 else -1) - (1 if pulse < .3 else 0)))
+                    cells[(y, x)] = fg(*SHADES[lvl]) + RUNES[(k + i * 7) % len(RUNES)]
+            for k in range(int(70 * grow)):             # sparks spiralling into the centre
+                a = random.random() * 6.283; d = random.random() * big * grow
+                cells.setdefault((int(cy + d * math.sin(a + el * 2)), int(cx + 2.1 * d * math.cos(a + el * 2))), fg(*random.choice(SHADES[:3])) + random.choice("∙·*"))
+            for dy in (-1, 0, 1):                           # the glowing core
+                for dx in range(-3, 4):
+                    if abs(dx) + abs(dy) * 2 <= 3: cells[(int(cy) + dy, int(cx) + dx)] = fg(*SHADES[4 if pulse > .5 else 3]) + "█▓▒"[min(2, abs(dx) // 2 + abs(dy))]
+            cells[(int(cy), int(cx))] = B + fg(220, 250, 230) + "◈"
+            out = ["\x1b[2J"] + [f"\x1b[{y + 1};{x + 1}H{v}" for (y, x), v in cells.items() if 0 <= y < Rr and 0 <= x < C - 1]
+            OUT.write("".join(out) + R); OUT.flush()
+            if sc.key(0.05): break
+        for k in range(4):                                # the portal flashes open
+            OUT.write(bg(*SHADES[4 - k]) + "\x1b[2J"); OUT.flush(); time.sleep(0.05)
+    line("The portal is open. Doom has arrived.")
+
+
+def storm(secs=5.0):
+    if not tty_ok(): return
+    C, Rr = size()
+    drops = [[random.randrange(C), random.randrange(Rr)] for _ in range(C * Rr // 18)]
+    with Screen() as sc:
+        start = time.time(); flash = 0; bolt = []
+        while time.time() - start < secs:
+            if not bolt and random.random() < 0.09:     # a new bolt: jagged path from the top
+                x, bolt = random.randrange(C // 6, C - C // 6), []
+                for y in range(0, int(Rr * random.uniform(.55, .95))):
+                    step = random.choice((-1, 0, 0, 1)); x = max(1, min(C - 2, x + step))
+                    bolt.append((y, x, "╲" if step > 0 else "╱" if step < 0 else "│"))
+                flash = 3
+            back = bg(20, 48, 32) if flash == 3 else bg(10, 22, 15) if flash == 2 else bg(7, 12, 9)
+            out = [back, "\x1b[2J"]
+            for d in drops:
+                d[1] += 1; d[0] -= 0.5 if random.random() < .5 else 0
+                if d[1] >= Rr or d[0] < 0: d[0], d[1] = random.randrange(C), 0
+                out.append(f"\x1b[{d[1] + 1};{int(d[0]) + 1}H{fg(47, 107, 72)}╱")
+            if bolt:
+                col = fg(190, 240, 210) if flash else fg(78, 224, 143)
+                out += [f"\x1b[{y + 1};{x + 1}H{B}{col}{ch}" for y, x, ch in bolt]
+                if flash == 0: bolt = []
+            flash = max(0, flash - 1)
+            OUT.write("".join(out) + R); OUT.flush()
+            if sc.key(0.06): break
+    line("Thunder speaks. Doom answers.")
+
+
+# ── banner and speech ───────────────────────────────────────────────────────
+def portrait_rows():
+    p = os.environ.get("DOOM_PORTRAIT") or os.path.join(DOOM, "doom-portrait.png")
+    if not (os.path.isfile(p) and shutil.which("chafa")): return None
+    try:
+        if not os.path.getsize(CACHE) or os.path.getmtime(p) > os.path.getmtime(CACHE): raise OSError
+    except OSError:
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        r = subprocess.run(["chafa", "-f", "symbols", "--symbols", "block+border+space", "--colors", "full", "--work", "9",
+                            "--size", "22x11", "--animate", "off", "--polite", "on", p], capture_output=True)
+        if r.returncode: return None
+        open(CACHE, "wb").write(r.stdout)
+    return open(CACHE, encoding="utf-8", errors="replace").read().rstrip("\n").split("\n")
+
+
+def crest_rows():
+    f = os.environ.get("DOOM_LOGO") or os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "fastfetch/doom-logo.txt")
+    try: rows = open(f, encoding="utf-8").read().rstrip("\n").split("\n")
+    except OSError: rows = ["  ◈", " ╱ ╲", "◈ ✦ ◈", " ╲ ╱", "  ◈"]
+    w = max(len(r.replace("$1", "").replace("$2", "").replace("$3", "")) for r in rows)
+    return [r.replace("$1", S).replace("$2", J).replace("$3", G) + R + " " * (w - len(r.replace("$1", "").replace("$2", "").replace("$3", ""))) for r in rows], w
+
+
+def banner():
+    if tty_ok(): summon()
+    right = ["", f"{B}{G}V I C T O R   V O N   D O O M{R}", f"{J}{'━' * 29}{R}", f"{S}Sovereign of Latveria{R}",
+             f"{S}Master of science and sorcery{R}", "", f"{P}❝{R} {T}{random.choice(DECREES)}{R} {P}❞{R}", "",
+             f"{J}✦{R} {S}The terminal kneels. Command it.{R}"]
+    img = portrait_rows()
+    if img: left, w = [r + R for r in img], 22; right = [""] + right
+    else: left, w = crest_rows()
+    OUT.write("\n")
+    for i in range(max(len(left), len(right))):
+        l = left[i] if i < len(left) and left[i].strip() else " " * w
+        OUT.write(f"  {l}    {right[i] if i < len(right) else ''}\n")
+    OUT.write("\n")
+
+
+def say(text):
+    body = textwrap.wrap(text or "Doom has spoken.", 40) or [""]
+    w = max(len(b) for b in body)
+    bub = [f"╭{'─' * (w + 2)}╮"] + [f"│ {b.ljust(w)} │" for b in body] + [f"╰{'─' * (w + 2)}╯"]
+    img = portrait_rows() or []
+    off = max(0, (len(img) - len(bub)) // 2)
+    OUT.write("\n")
+    for i in range(max(len(img), len(bub))):
+        l = ("  " + (img[i] + R if i < len(img) and img[i].strip() else " " * 22)) if img else "  "
+        b = f"  {G}{bub[i - off]}{R}" if 0 <= i - off < len(bub) else ""
+        OUT.write(l + b + "\n")
+    OUT.write("\n")
+
+
+# ── reactions (called by the shell hooks) ───────────────────────────────────
+def react(kind, arg=""):
+    if not is_on(): return
+    if kind == "notfound": line(random.choice(NOTFOUND).format(arg), err=True)
+    elif kind == "fail": line(f"{random.choice(FAILED)} {S}(exit {arg})")
+    elif kind == "done": line(f"{random.choice(DONE)} {S}({arg}s)")
+    elif kind == "pre":
+        for prefixes, msg in PRE:
+            if arg.lstrip().startswith(prefixes): line(msg); break
+
+
+def flag(path, on, msg):
+    os.makedirs(CFG, exist_ok=True)
+    if on: open(path, "w").close()
+    elif os.path.exists(path): os.remove(path)
+    line(msg)
+
+
+def main(a):
+    c = a[0] if a else "help"
+    run = lambda *x: os.execvp(x[0], list(x))
+    if c == "banner": banner()
+    elif c == "decree": line(random.choice(DECREES))
+    elif c == "say": say(" ".join(a[1:]))
+    elif c == "spell": spell()
+    elif c == "fire": fire()
+    elif c in ("vortex", "portal"): vortex()
+    elif c in ("storm", "lightning"): storm()
+    elif c == "ritual": fire(4); vortex(3.5)
+    elif c == "summon": summon(force=True)
+    elif c == "react": react(a[1] if len(a) > 1 else "", " ".join(a[2:]))
+    elif c == "off": flag(OFF, True, "Doom withdraws. (reactions off; 'doom on' to return)")
+    elif c == "on": flag(OFF, False, "Doom returns.")
+    elif c == "anim": flag(NOANIM, (a[1:2] or ["off"])[0] == "off", "Opening animation " + ("off." if (a[1:2] or ["off"])[0] == "off" else "on."))
+    elif c == "wallpaper": run(os.path.join(DOOM, "doom-wallpaper"), *(a[1:] or ["rotate"]))
+    elif c == "portrait":
+        os.path.exists(CACHE) and os.remove(CACHE); run(os.path.join(DOOM, "doom-wallpaper"), "portrait", *a[1:])
+    elif c == "doctor": run("bash", os.path.join(DOOM, "doom-doctor.sh"))
+    else:
+        OUT.write(f"{G}doom{R} " + " · ".join(f"{S}{x}{R}" for x in (
+            "decree", "say <text>", "spell", "fire", "vortex", "storm", "ritual", "summon", "banner",
+            "wallpaper [fetch|off|on]", "portrait", "anim on|off", "off|on", "doctor")) + "\n")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except BrokenPipeError:
+        pass

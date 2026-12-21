@@ -16,8 +16,9 @@ Palette: emerald, jade, steel and dark iron. No red, no yellow, no white.
 | Desktop | GTK3/GTK4/libadwaita theme, GNOME Shell (top bar, menus, dock), dark mode, wallpaper + lock screen |
 | Login screen | GDM theme (asks for `sudo` once; skippable) |
 | Icons and cursor | `Doom-Icons` (about 4,600 recolored icons) and `Doom-Cursor` |
-| Terminal | GNOME Terminal / Ptyxis palette, Powerlevel10k colors, tmux, fastfetch banner |
-| Terminal magic | A summoning animation on a new terminal, Doom's reactions to failed commands and typos, `doom` command (`doom decree`, `doom say <text>`, `doom spell`, `doom wallpaper`, `doom portrait`, `doom doctor`, `doom off`) |
+| Shells | **bash, zsh and fish**: the banner, the `doom` command, reactions and emerald colors for `ls`, `grep`, `man`, `fzf`, `sudo` and syntax highlighting. An emerald prompt for bash if you still have Ubuntu's default. The `doom` command also works from any other shell |
+| Terminal | GNOME Terminal / Ptyxis palette, Powerlevel10k colors, tmux, fastfetch config |
+| Terminal magic | A summoning animation on a new terminal, Doom's reactions to failed commands and typos, and visuals: `doom fire`, `doom vortex`, `doom storm`, `doom spell`, `doom ritual` |
 | Apps | btop, vim, bat, k9s, VS Code, Firefox, Chrome (manual step), GNOME Text Editor, Telegram and Obsidian theme files |
 | Wallpapers | Reads your monitor count and resolutions, downloads about 10 Doctor Doom wallpapers that fit them from [4kwallpapers.com](https://4kwallpapers.com/doctor-doom) (to your machine only), and changes them at random at login and every 30 minutes |
 | Extras | Emerald window-open/close effects (installs [Burn My Windows](https://extensions.gnome.org/extension/4679/burn-my-windows/)), a Doom sound theme |
@@ -31,11 +32,40 @@ cd doom-ubuntu
 ./apply-everything.sh        # run as yourself, NOT with sudo
 ```
 
-- It asks for your password once, for the login screen. Skip that with `DOOM_SKIP_GDM=1 ./apply-everything.sh`.
+A menu lets you pick what Doom takes over. What fits your machine is pre-selected (a tool you don't have is unchecked), and next time your last choice is. Without the menu:
+
+```bash
+./apply-everything.sh --yes               # last choice, or what fits your machine
+./apply-everything.sh --all               # everything
+./apply-everything.sh --only zsh,fish,k9s # just these (adds to your choice)
+./apply-everything.sh --skip gdm,vscode   # all but these
+./apply-everything.sh --list              # the parts
+```
+
+- Parts: `wallpaper wallpapers avatar desktop icons cursor sounds effects dock gdm terminal bash zsh fish p10k tmux fastfetch btop vim bat k9s vscode texteditor firefox chrome appfiles`.
+- Unchecking a part later doesn't remove it; use the rollback below.
+- The login screen (`gdm`) asks for your password once.
 - Log out and back in once so the top bar, dock, cursor, window effects and login screen switch over.
-- The window effects download the extension from extensions.gnome.org, so they need internet.
-- Chrome can't be themed by script: the installer prints the one manual step (Developer mode, Load unpacked).
-- Apps are themed only if they are installed. The terminal parts expect zsh (and Powerlevel10k if you use it).
+- The window effects and wallpapers download from the internet. Chrome needs one manual step, which the installer prints.
+
+## The doom command
+
+Works in bash, zsh, fish and (from `~/.local/bin`) any other shell.
+
+```bash
+doom fire          # emerald hellfire              (any key stops a visual)
+doom vortex        # a spinning rune circle opens a portal
+doom storm         # Latverian lightning storm
+doom spell         # emerald rune rain
+doom ritual        # fire, then the vortex
+doom say Kneel     # Doom's portrait with a speech bubble
+doom decree        # one of Doom's decrees
+doom off | on      # reactions to your commands off / on
+doom anim off      # no opening animation
+doom doctor        # what works, and how to fix the rest
+```
+
+`DOOM_BANNER=0` hides the banner. `DOOM_PROMPT=0` keeps your bash prompt.
 
 ## Wallpapers
 
@@ -65,7 +95,7 @@ Run `doom doctor` (or `bash ~/.local/share/doom/doom-doctor.sh`): it checks the 
 ~/.local/share/doom/rollback/doom-rollback.sh icons-cursor    # or one module
 ```
 
-Modules: `magic sounds windows wallpaper-anim apps icons-cursor extras ubuntu-theme terminal gdm`. If the desktop or login screen ever looks wrong, [`ROLLBACK.md`](ROLLBACK.md) has recovery steps from a text console.
+Modules: `magic` (doom command + bash/zsh/fish), `sounds windows wallpapers wallpaper-anim apps icons-cursor extras ubuntu-theme terminal gdm`. If the desktop or login screen ever looks wrong, [`ROLLBACK.md`](ROLLBACK.md) has recovery steps from a text console.
 
 `doom off` quiets the terminal reactions without removing anything; `doom anim off` turns off only the animation.
 

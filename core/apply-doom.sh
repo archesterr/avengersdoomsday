@@ -3,6 +3,7 @@
 set -euo pipefail
 trap 'echo "!! FAILED at apply-doom.sh line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")"
+. ../lib.sh
 
 DEST="$HOME/.local/share/doom"
 mkdir -p "$DEST"
@@ -23,6 +24,7 @@ PALETTE=(
   '#2a3a30' '#4ee08f' '#6fcf97' '#9fe0b8' '#5f8a80' '#74968a' '#7fc4ad' '#bce1cb'
 )
 
+if want wallpaper; then
 echo "> Wallpaper + lock screen"
 # dark mode reads picture-uri-dark, so set both
 gsettings set org.gnome.desktop.background picture-uri "$WALL"
@@ -30,7 +32,9 @@ gsettings set org.gnome.desktop.background picture-uri-dark "$WALL"
 gsettings set org.gnome.desktop.background picture-options 'spanned'
 gsettings set org.gnome.desktop.screensaver picture-uri "$WALL"
 gsettings set org.gnome.desktop.screensaver picture-options 'spanned' 2>/dev/null || true
+fi
 
+if want desktop; then
 echo "> Dark mode + emerald system theme"
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface accent-color 'green' 2>/dev/null || true  # GNOME 47+ only
@@ -42,12 +46,16 @@ for accent in viridian prussiangreen sage olive; do   # first emerald-ish Yaru v
     break
   fi
 done
+fi
 
+if want avatar; then
 echo "> Profile picture"
 busctl call org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" \
   org.freedesktop.Accounts.User SetIconFile s "$DEST/doom-avatar.png" \
   || echo "  (couldn't set avatar - set it in Settings > System > Users instead)"
+fi
 
+if want terminal; then
 echo "> Terminal"
 PAL_GVARIANT="[$(printf "'%s'," "${PALETTE[@]}" | sed 's/,$//')]"
 if command -v gnome-terminal >/dev/null; then
@@ -84,16 +92,21 @@ if command -v ptyxis >/dev/null; then
   gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$UUID/" palette 'doom' \
     || echo "  Palette installed - pick 'Doom' in Ptyxis > Preferences > Profile > Palette"
 fi
+fi
 
+if want tmux && has tmux; then
 echo "> tmux status bar"
 TMUX_LINE='source-file ~/.local/share/doom/doom.tmux'
 cp doom.tmux "$DEST/"
 touch "$HOME/.tmux.conf"
 grep -qxF "$TMUX_LINE" "$HOME/.tmux.conf" || echo "$TMUX_LINE" >> "$HOME/.tmux.conf"
 tmux source-file "$HOME/.tmux.conf" 2>/dev/null || true
+fi
 
+if want p10k; then
 echo "> Powerlevel10k colors"
 cp p10k-doom.zsh "$DEST/"
 ZSH_LINE='[[ -f ~/.local/share/doom/p10k-doom.zsh ]] && source ~/.local/share/doom/p10k-doom.zsh'
 [ -f "$HOME/.zshrc" ] && [ ! -f "$HOME/.zshrc.pre-doom" ] && cp "$HOME/.zshrc" "$HOME/.zshrc.pre-doom" || true   # true original, before any Doom line
 grep -qxF "$ZSH_LINE" "$HOME/.zshrc" 2>/dev/null || echo "$ZSH_LINE" >> "$HOME/.zshrc"
+fi
