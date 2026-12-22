@@ -1,4 +1,5 @@
-art/*
-!art/README.md
+characters/*/art/*
+!characters/*/art/README.md
+.host-build/
 *.zip
 __pycache__/
