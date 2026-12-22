@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Rogers",
+  "version": "3.0",
+  "description": "Brick red, cream and navy",
+  "theme": {
+    "images": { "theme_ntp_background": "images/ntp.jpg" },
+    "colors": {
+      "frame": [6, 9, 14],
+      "frame_inactive": [8, 12, 20],
+      "toolbar": [28, 45, 74],
+      "tab_text": [226, 76, 89],
+      "tab_background_text": [203, 194, 174],
+      "bookmark_text": [214, 207, 191],
+      "toolbar_button_icon": [228, 90, 101],
+      "omnibox_background": [6, 9, 14],
+      "omnibox_text": [214, 207, 191],
+      "ntp_background": [6, 9, 14],
+      "ntp_text": [214, 207, 191],
+      "ntp_link": [226, 76, 89]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

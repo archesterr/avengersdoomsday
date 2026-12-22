@@ -1,0 +1,51 @@
+/* THOR-THEME-START: Thor colors for libadwaita / GTK4 apps (Files, Settings, Text Editor...) */
+@define-color accent_color #4ea4f0;
+@define-color accent_bg_color #4c7cc3;
+@define-color accent_fg_color #08090d;
+
+/* error / warning / success all stay in Thor colors */
+@define-color destructive_color #409dee;
+@define-color destructive_bg_color #3865a9;
+@define-color destructive_fg_color #08090d;
+@define-color success_color #4ea4f0;
+@define-color success_bg_color #4c7cc3;
+@define-color success_fg_color #08090d;
+@define-color warning_color #9dbde2;
+@define-color warning_bg_color #3a68ae;
+@define-color warning_fg_color #08090d;
+@define-color error_color #409dee;
+@define-color error_bg_color #3865a9;
+@define-color error_fg_color #08090d;
+
+/* storm surfaces */
+@define-color window_bg_color #1c2e4a;
+@define-color window_fg_color #b4cde9;
+@define-color view_bg_color #0a0d12;
+@define-color view_fg_color #b4cde9;
+@define-color headerbar_bg_color #1c2e4a;
+@define-color headerbar_fg_color #b4cde9;
+@define-color headerbar_border_color #b4cde9;
+@define-color headerbar_backdrop_color @window_bg_color;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.36);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.9);
+@define-color sidebar_bg_color #1c2e4a;
+@define-color sidebar_fg_color #b4cde9;
+@define-color sidebar_backdrop_color #1c2e4a;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0.36);
+@define-color secondary_sidebar_bg_color #0b0e14;
+@define-color secondary_sidebar_fg_color #b4cde9;
+@define-color secondary_sidebar_backdrop_color #0b0e14;
+@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.36);
+@define-color card_bg_color rgba(78, 164, 240, 0.06);
+@define-color card_fg_color #b4cde9;
+@define-color card_shade_color rgba(0, 0, 0, 0.36);
+@define-color dialog_bg_color #1c2e4a;
+@define-color dialog_fg_color #b4cde9;
+@define-color popover_bg_color #1c2e4a;
+@define-color popover_fg_color #b4cde9;
+@define-color popover_shade_color rgba(0, 0, 0, 0.25);
+@define-color thumbnail_bg_color #1c2e4a;
+@define-color thumbnail_fg_color #b4cde9;
+@define-color shade_color rgba(0, 0, 0, 0.36);
+@define-color scrollbar_outline_color rgba(0, 0, 0, 0.5);
+/* THOR-THEME-END */

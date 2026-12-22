@@ -1,0 +1,13 @@
+/* Thor for Obsidian: Settings > Appearance > CSS snippets (put this file in <vault>/.obsidian/snippets/) */
+.theme-dark {
+  --background-primary: #07090d; --background-primary-alt: #1c2e4a;
+  --background-secondary: #1c2e4a; --background-secondary-alt: #07090d;
+  --background-modifier-border: #1c2e4a; --background-modifier-hover: #1c2e4a;
+  --text-normal: #c1c9d4; --text-muted: #6f829b; --text-faint: #54668f;
+  --text-accent: #409dee; --text-accent-hover: #4ea4f0;
+  --interactive-accent: #4c7cc3; --interactive-accent-hover: #409dee;
+  --text-selection: rgba(76, 124, 195, 0.35);
+  --link-color: #409dee; --link-color-hover: #9dbde2;
+  --color-red: #6a7da8; --color-orange: #6f829b; --color-yellow: #9dbde2; --color-green: #409dee;
+  --color-cyan: #53a7f0; --color-blue: #3a9aee; --color-purple: #4c7cc3; --color-pink: #4ea4f0;
+}

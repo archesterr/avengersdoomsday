@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Thor",
+  "version": "3.0",
+  "description": "Lightning blue, silver and storm grey",
+  "theme": {
+    "images": { "theme_ntp_background": "images/ntp.jpg" },
+    "colors": {
+      "frame": [7, 9, 13],
+      "frame_inactive": [10, 13, 18],
+      "toolbar": [28, 46, 74],
+      "tab_text": [64, 157, 238],
+      "tab_background_text": [177, 187, 200],
+      "bookmark_text": [193, 201, 212],
+      "toolbar_button_icon": [78, 164, 240],
+      "omnibox_background": [7, 9, 13],
+      "omnibox_text": [193, 201, 212],
+      "ntp_background": [7, 9, 13],
+      "ntp_text": [193, 201, 212],
+      "ntp_link": [64, 157, 238]
+    },
+    "properties": {
+      "ntp_background_alignment": "center",
+      "ntp_background_repeat": "no-repeat"
+    }
+  }
+}

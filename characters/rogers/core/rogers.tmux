@@ -1,0 +1,10 @@
+# Rogers tmux colors
+set -g status-style "bg=#06090e,fg=#d6cfbf"
+set -g status-left "#[bg=#4c78c3,fg=#06090e,bold] #S #[default] "
+set -g status-right "#[fg=#dc2635]%H:%M #[fg=#1e2d4b]| #[fg=#e45a65]#h "
+set -g window-status-format " #I:#W "
+set -g window-status-current-format "#[bg=#dc2635,fg=#06090e,bold] #I:#W "
+set -g pane-border-style "fg=#1e2d4b"
+set -g pane-active-border-style "fg=#dc2635"
+set -g message-style "bg=#1c2d4a,fg=#dcc9a3"
+set -g mode-style "bg=#4c78c3,fg=#06090e"

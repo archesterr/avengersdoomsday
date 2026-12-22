@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Shared engine of the character kits (Doom, Stark, Interstellar): remembers what your desktop looked like before any
+"""Shared engine of the character kits (Doom, Stark, Thor, Rogers, Interstellar): remembers what your desktop looked like before any
 character, and takes a character off again completely, so nothing of the last one is left when you switch or remove.
 
   kit.py status            which character is on, and anything left over from another one
   kit.py detect            the apps and tools found on this machine
   kit.py remove            take every character off, back to what you had before
-  (used by apply-everything.sh: begin KIT PARTS, finish KIT PARTS, saved KIT)
+  (used by the install scripts: begin KIT PARTS, finish KIT PARTS, saved KIT, put SCHEMA KEY VALUE, look WHAT NAME,
+   ext-on UUID, terminals KIT BG FG CURSOR "16 COLORS")
 
 It edits only its own lines in your files (.zshrc, k9s, VS Code ...); everything else in them stays as it is now."""
 import ast, glob, json, os, re, shutil, subprocess, sys, tarfile, time
@@ -16,16 +17,18 @@ CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 SHARE = HOME / ".local/share"
 BASE = SHARE / "character-kit"
 STATE = BASE / "state.json"
-KITS = {"doom": "Doom", "stark": "Stark", "interstellar": "Interstellar"}
-CMDS = {"doom": ["doom"], "stark": ["stark", "jarvis"], "interstellar": ["interstellar", "tars"]}
+KITS = {"doom": "Doom", "stark": "Stark", "thor": "Thor", "rogers": "Rogers", "interstellar": "Interstellar"}
+CMDS = {"doom": ["doom"], "stark": ["stark", "jarvis"], "thor": ["thor"], "rogers": ["rogers", "steve"], "interstellar": ["interstellar", "tars"]}
 # prompt colors each kit wrote into ~/.p10k.zsh, in the order 76 178 39 196 (Powerlevel10k's own)
-P10K = {"doom": "6fcf97 9fe0b8 7fc4ad 4ee08f", "stark": "f0bf4e e7cf98 f0c153 eeba40", "interstellar": "f0b54e e7ca98 f0b653 eeae40"}
-NAME = r"(?:doom|stark|interstellar)"
+P10K = {"doom": "6fcf97 9fe0b8 7fc4ad 4ee08f", "stark": "f0bf4e e7cf98 f0c153 eeba40",
+        "thor": "4ea4f0 9dbde2 53a7f0 409dee", "rogers": "e45a65 dcc9a3 e55e69 e24c59", "interstellar": "f0b54e e7ca98 f0b653 eeae40"}
+NAME = r"(?:doom|stark|thor|rogers|interstellar)"
 # a value one of the kits wrote: 'Doom', 'Doom-Icons', skin: doom, a path in its folder (not just any text with "doom" in it)
-MINE = re.compile(rf"(?:^|[\"'\s=]){NAME}(?:-Icons|-Cursor)?(?=[\"'\s,]|$)|\.local/share/{NAME}/|{NAME}-THEME", re.I)
+MINE = re.compile(rf"(?:^|[\"'\s=]){NAME}(?:-Icons|-Cursor|\.profile)?(?=[\"'\s,]|$)|\.local/share/{NAME}/|{NAME}-THEME", re.I)
 CSS = re.compile(rf"{NAME}-THEME", re.I)
 # only these files are ours. ~/.config/doom is also where Doom Emacs keeps its config, so those folders are never deleted whole
 CONF_FILES = ("off", "no-anim", "components", "humor", "honesty", "callsign")
+KDE_FX = ("portal", "hexagon", "energize_a", "glitch")          # the KDE effects in vendor/
 BMW, UT = "burn-my-windows@schneegans.github.com", "user-theme@gnome-shell-extensions.gcampax.github.com"
 IFACE, BG, SS = "org.gnome.desktop.interface", "org.gnome.desktop.background", "org.gnome.desktop.screensaver"
 DOCK = "org.gnome.shell.extensions.dash-to-dock"
@@ -35,6 +38,19 @@ KEYS = ([(IFACE, k) for k in "gtk-theme icon-theme cursor-theme color-scheme acc
         + [(DOCK, k) for k in "transparency-mode custom-background-color background-color background-opacity custom-theme-customize-running-dots "
                               "custom-theme-running-dots-color custom-theme-running-dots-border-color".split()]
         + [("org.gnome.TextEditor", "style-scheme"), ("org.gnome.TextEditor", "style-variant"), ("org.gnome.gedit.preferences.editor", "scheme")])
+KEYS += [("org.gnome.shell", "disable-user-extensions")]
+# the same settings on the other desktops. "xfconf:" and "kde:" are not gsettings, see gget/gput/greset
+DESKS = {
+    "cinnamon": {"theme": [("org.cinnamon.desktop.interface", "gtk-theme")], "icons": [("org.cinnamon.desktop.interface", "icon-theme")],
+                 "cursor": [("org.cinnamon.desktop.interface", "cursor-theme")], "sounds": [("org.cinnamon.desktop.sound", "theme-name")],
+                 "wallpaper": [("org.cinnamon.desktop.background", "picture-uri"), ("org.cinnamon.desktop.background", "picture-options")]},
+    "mate": {"theme": [("org.mate.interface", "gtk-theme")], "icons": [("org.mate.interface", "icon-theme")], "cursor": [("org.mate.peripherals-mouse", "cursor-theme")],
+             "sounds": [("org.mate.sound", "theme-name")], "wallpaper": [("org.mate.background", "picture-filename"), ("org.mate.background", "picture-options")]},
+    "xfce": {"theme": [("xfconf:xsettings", "/Net/ThemeName")], "icons": [("xfconf:xsettings", "/Net/IconThemeName")], "cursor": [("xfconf:xsettings", "/Gtk/CursorThemeName")],
+             "sounds": [("xfconf:xsettings", "/Net/SoundThemeName")], "wallpaper": []},
+    "kde": {"theme": [("kde:kdeglobals:General", "ColorScheme")], "icons": [("kde:kdeglobals:Icons", "Theme")], "cursor": [("kde:kcminputrc:Mouse", "cursorTheme")], "sounds": [], "wallpaper": []}}
+KWIN = [("kde:kwinrc:Plugins", f"{x}Enabled") for x in [f"{p}{e}" for p in ("", "kwin4_effect_") for e in ("scale", "fade", "glide")]
+        + [f"kwin{v}_effect_{e}" for v in "56" for e in KDE_FX]]
 TERM = ("use-theme-colors background-color foreground-color bold-color-same-as-fg cursor-colors-set cursor-background-color cursor-foreground-color "
         "highlight-colors-set highlight-background-color highlight-foreground-color palette").split()
 FF_PREFS = ['user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);', 'user_pref("browser.theme.content-theme", 0);',
@@ -94,6 +110,7 @@ def app_files():
             "bat": (bat_conf(), r'^--theme=.*\n?', ""),
             "k9s": (CFG / "k9s/config.yaml", r'^[ \t]*skin:.*\n?', ""),
             "vscode": (CFG / "Code/User/settings.json", r'"workbench\.colorTheme"\s*:\s*"[^"]*"', ""),
+            "konsole": (CFG / "konsolerc", r'^DefaultProfile=.*\n?', ""),
             **{f"gtk{v}": (CFG / f"gtk-{v}.0/settings.ini", r'^gtk-cursor-theme-name=.*\n?', "") for v in "34"}}
 
 
@@ -123,10 +140,52 @@ def gkeys():
     if shutil.which("ptyxis"):
         u = sh("gsettings", "get", "org.gnome.Ptyxis", "default-profile-uuid").stdout.strip().strip("'")
         if u: ks.append((f"org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/{u}/", "palette"))
+    d = desktop()
+    for l in DESKS.get(d, {}).values(): ks += l
+    if d == "xfce":
+        ks += [("xfconf:xfce4-desktop", p) for p in sh("xfconf-query", "-c", "xfce4-desktop", "-l").stdout.split() if p.endswith(("/last-image", "/image-style"))]
+    if shutil.which("xfce4-terminal"): ks += [("xfconf:xfce4-terminal", f"/color-{c}") for c in ("foreground", "background", "cursor", "palette", "cursor-use-default")]
+    if d == "kde": ks += KWIN
     return ks
 
 
-def gget(s, k): return sh("gsettings", "get", s, k).stdout.strip()
+def desktop():
+    """gnome, kde, xfce, cinnamon, mate, or other. The session says so; without one (ssh, a text console) what is installed decides."""
+    x = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    for d in ("cinnamon", "kde", "xfce", "mate", "gnome"):
+        if d in x: return d
+    if x and x != "ubuntu": return "other"
+    for d, c in (("gnome", "gnome-shell"), ("kde", "plasmashell"), ("cinnamon", "cinnamon"), ("xfce", "xfce4-session"), ("mate", "mate-session")):
+        if shutil.which(c): return d
+    return "other"
+
+
+def _kde(tool, s):
+    _, f, g = s.split(":"); v = "6" if shutil.which(f"{tool}6") else "5"
+    return [f"{tool}{v}", "--file", f, "--group", g, "--key"]
+
+
+def gget(s, k):
+    if s.startswith("xfconf:"): return sh("xfconf-query", "-c", s[7:], "-p", k).stdout.strip()
+    if s.startswith("kde:"): return sh(*_kde("kreadconfig", s), k).stdout.strip()
+    return sh("gsettings", "get", s, k).stdout.strip()
+
+
+def gput(s, k, v):
+    if s.startswith("xfconf:"): return sh("xfconf-query", "-c", s[7:], "-p", k, "-n", "-t", "bool" if v in ("true", "false") else "string", "-s", v)
+    if s.startswith("kde:"):
+        if k == "ColorScheme" and v and shutil.which("plasma-apply-colorscheme"): return sh("plasma-apply-colorscheme", v)
+        if k == "cursorTheme" and v and shutil.which("plasma-apply-cursortheme"): return sh("plasma-apply-cursortheme", v)
+        return sh(*_kde("kwriteconfig", s), k, v)
+    return sh("gsettings", "set", s, k, v)
+
+
+def greset(s, k):
+    if s.startswith("xfconf:"): return sh("xfconf-query", "-c", s[7:], "-p", k, "-r")
+    if s.startswith("kde:"): return sh(*_kde("kwriteconfig", s), k, "--delete")
+    return sh("gsettings", "reset", s, k)
+
+
 def snapshot(): return {f"{s} {k}": v for s, k in gkeys() if (v := gget(s, k))}
 
 
@@ -134,7 +193,7 @@ def snapshot(): return {f"{s} {k}": v for s, k in gkeys() if (v := gget(s, k))}
 def our_files(k):
     """What a kit keeps in ~/.local/share/<kit>."""
     d = SHARE / k
-    names = {"rollback", "state", "backup", "icons-cursor.prev", "chrome-theme", "anim", "current", "app-themes", "wallpapers", f"p10k-{k}.zsh", k}
+    names = {"rollback", "state", "backup", "icons-cursor.prev", "chrome-theme", "terminals", "anim", "current", "app-themes", "wallpapers", f"p10k-{k}.zsh", k}
     return [p for p in d.iterdir() if p.name in names or p.name.startswith((f"{k}-", f"{k}."))] if d.is_dir() else []
 
 
@@ -145,7 +204,7 @@ def installed():
         data = SHARE / k
         if (st.get("active") == k or our_files(k) or (HOME / f".themes/{T}").exists()
                 or (SHARE / f"icons/{T}-Icons").exists() or (SHARE / f"icons/{T}-Cursor").exists() or (CFG / f"systemd/user/{k}-wallpaper.timer").exists()
-                or any(re.search(rf"\.local/share/{k}/", read(HOME / f) or "") for f in (".zshrc", ".bashrc", ".tmux.conf"))):
+                or any(re.search(rf"\.local/share/{k}/", read(f) or "") for f in RC_FILES)):
             out.append(k)
     return out
 
@@ -188,7 +247,7 @@ def backup(kits):
     """One archive of the files about to be edited, in case something goes wrong. The 5 newest are kept."""
     d = BASE / "backup"; d.mkdir(parents=True, exist_ok=True)
     f = d / f"{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
-    pats = [HOME / p for p in (".zshrc", ".bashrc", ".p10k.zsh", ".tmux.conf", ".vimrc")] + [CFG / "gtk-4.0/gtk.css"]
+    pats = [HOME / p for p in (".p10k.zsh", ".vimrc")] + RC_FILES + [CFG / "gtk-4.0/gtk.css"]
     pats += [v[0] for v in app_files().values()]
     files = [p for p in pats if Path(p).is_file()] + [Path(g) for p in pats for k in KITS for g in glob.glob(glob.escape(str(p)) + f".pre-{k}")]
     for x in firefox_dirs(): files += [p for p in (x / "user.js", *x.glob("chrome/user*.css*")) if p.is_file()]
@@ -204,6 +263,8 @@ def backup(kits):
 
 
 def stop_wallpaper(k):
+    auto = CFG / f"autostart/{k}-wallpaper.desktop"                                  # systems without systemd
+    if auto.exists(): rm(auto); sh("pkill", "-f", f"{k}-wallpaper loop")
     units, u = [f"{k}-wallpaper.timer", f"{k}-wallpaper.service"], CFG / "systemd/user"
     if any((u / x).exists() for x in units) or (u / f"timers.target.wants/{units[0]}").is_symlink():
         sh("systemctl", "--user", "disable", "--now", units[0]); sh("systemctl", "--user", "stop", units[1])
@@ -211,9 +272,12 @@ def stop_wallpaper(k):
         rm(u / f"timers.target.wants/{units[0]}"); sh("systemctl", "--user", "daemon-reload")
 
 
+RC_FILES = [HOME / f for f in (".zshrc", ".bashrc", ".tmux.conf", ".kshrc", ".mkshrc")] + [CFG / f for f in ("kitty/kitty.conf", "alacritty/alacritty.toml", "foot/foot.ini", "ghostty/config", "nushell/config.nu")]
+
+
 def clean_text(kits):
     lines = re.compile(r"\.local/share/(?:%s)/|(?:%s)-(?:banner|magic)\.zsh" % ("|".join(kits), "|".join(kits)))
-    for f in (HOME / ".zshrc", HOME / ".bashrc", HOME / ".tmux.conf"):
+    for f in RC_FILES:
         t = read(f)
         if t is None or not lines.search(t): continue
         out = []
@@ -222,7 +286,7 @@ def clean_text(kits):
                 if out and out[-1].strip() == "" and ".bash ]" in l: out.pop()      # the blank line the kit put above its own
             else: out.append(l)
         new = "".join(out)
-        if f.name == ".tmux.conf" and not new.strip(): rm(f)
+        if f.name not in (".zshrc", ".bashrc") and new.strip() in ("", "[Desktop Entry]"): rm(f)
         else: write(f, new)
     p = HOME / ".p10k.zsh"; t = read(p)
     if t:
@@ -244,7 +308,7 @@ def restore_apps(o):
         if app == "vscode" and not o["apps"].get(app): rx = rf"\n?[ \t]*{rx}\s*,|,\s*{rx}(?=\s*}})|{rx}"      # the setting goes, with one comma
         new = re.sub(rx, lambda m: o["apps"].get(app) or default, t, count=1, flags=re.M)
         if app == "k9s" and not o["apps"].get(app) and re.fullmatch(r"\s*k9s:\s*ui:\s*", new): new = ""
-        if new.strip() in ("", "{}", "[Settings]") or (app == "btop" and new.strip() == default.strip() and not o["apps"].get(app)): rm(f)
+        if new.strip() in ("", "{}", "[Settings]", "[Desktop Entry]") or (app == "btop" and new.strip() == default.strip() and not o["apps"].get(app)): rm(f)
         else: write(f, new)
 
 
@@ -275,8 +339,8 @@ def restore_gsettings(o, applied):
         if applied and key in applied and cur != applied[key] and not mine(cur): continue   # you changed it yourself since
         want = orig.get(key)
         if want and mine(want): want = None
-        sh("gsettings", "reset", s, k)
-        if want and gget(s, k) != want: sh("gsettings", "set", s, k, want)
+        greset(s, k)
+        if want and gget(s, k) != want: gput(s, k, want)
 
 
 def restore_extensions(o, keep_bmw):
@@ -289,12 +353,96 @@ def restore_extensions(o, keep_bmw):
     if prof.is_dir() and not any(prof.iterdir()): rm(prof.parent)
     for u, was in o.get("ext", {}).items():
         if was == "on" or (u == BMW and keep_bmw): continue
-        sh("gnome-extensions", "disable", u)
+        ext_set(u, False)
         if was == "absent" and u == BMW: sh("gnome-extensions", "uninstall", u); rm(SHARE / "gnome-shell/extensions" / u)
-        cur = sh("gsettings", "get", "org.gnome.shell", "enabled-extensions").stdout.strip().replace("@as ", "")
+    for e in ("5", "6"):
+        for n in KDE_FX:
+            d, rc = SHARE / f"kwin/effects/kwin{e}_effect_{n}", CFG / "kwinrc"; t = read(rc)
+            if d.exists() and t: write(rc, re.sub(rf"\[Effect-{d.name}\]\n(?:[^\[\n][^\n]*\n)*\n?", "", t))
+            rm(d)
+
+
+def ext_set(u, on):
+    """Through the two settings lists. `gnome-extensions disable` also puts the extension on a disabled list, where it
+    stays off for good: switching it on again later has to clear that list too."""
+    for key, want in (("enabled-extensions", on), ("disabled-extensions", False)):
+        cur = sh("gsettings", "get", "org.gnome.shell", key).stdout.strip().replace("@as ", "")
         try: l = ast.literal_eval(cur)
         except (ValueError, SyntaxError): continue
-        if isinstance(l, list) and u in l: sh("gsettings", "set", "org.gnome.shell", "enabled-extensions", str([x for x in l if x != u]))
+        if isinstance(l, list) and (u in l) != want: sh("gsettings", "set", "org.gnome.shell", key, str(l + [u] if want else [x for x in l if x != u]))
+
+
+def effects_fit():
+    """Is the effects extension here, in a version that knows this GNOME? After an Ubuntu upgrade it may not."""
+    v = re.search(r"\d+", sh("gnome-shell", "--version").stdout)
+    for d in (SHARE, Path("/usr/share"), Path("/usr/local/share")):
+        t = read(d / "gnome-shell/extensions" / BMW / "metadata.json")
+        if t: return bool(v) and v[0] in json.loads(t)["shell-version"]          # yours wins over the system's, as in GNOME
+    return False
+
+
+def look(what, name):
+    """theme / icons / cursor / sounds NAME, wallpaper FILE - on a desktop that isn't GNOME."""
+    d = desktop()
+    for s, k in DESKS.get(d, {}).get(what, []):
+        if k == "picture-options": gput(s, k, "spanned")
+        else: gput(s, k, f"file://{name}" if k == "picture-uri" else name)
+    if what == "wallpaper" and d == "kde": sh("plasma-apply-wallpaperimage", name)
+    if what == "wallpaper" and d == "xfce":
+        for s, k in gkeys():
+            if k.endswith("/last-image"): gput(s, k, name)
+
+
+def terminals(k, bg, fg, cur, colors):
+    """The character's 16 colors for other terminals, each as its own file that the terminal's config pulls in with one line."""
+    T, c = KITS[k], colors.split(); parts = os.environ.get("KIT_PARTS", "").split(","); d = SHARE / k / "terminals"; d.mkdir(parents=True, exist_ok=True)
+    assert len(c) == 16, "16 colors"
+    rgb = lambda h: ",".join(str(int(h[i:i + 2], 16)) for i in (1, 3, 5))
+    def hook(cfg, line, top=False):
+        cfg.parent.mkdir(parents=True, exist_ok=True); t = read(cfg) or ""
+        if line not in t: write(cfg, line + "\n" + t if top else t + ("" if t.endswith("\n") or not t else "\n") + line + "\n")
+    if "kitty" in parts:
+        f = d / "kitty.conf"; f.write_text(f"foreground {fg}\nbackground {bg}\ncursor {cur}\nselection_background {cur}\nselection_foreground {bg}\nactive_tab_background {cur}\nactive_tab_foreground {bg}\n"
+                                           + "".join(f"color{i} {x}\n" for i, x in enumerate(c)))
+        hook(CFG / "kitty/kitty.conf", f"include {f}"); sh("pkill", "-USR1", "-x", "kitty")          # kitty re-reads its config
+    names = "black red green yellow blue magenta cyan white".split()
+    if "alacritty" in parts:
+        f = d / "alacritty.toml"; cfg = CFG / "alacritty/alacritty.toml"
+        f.write_text(f'[colors.primary]\nbackground = "{bg}"\nforeground = "{fg}"\n[colors.cursor]\ntext = "{bg}"\ncursor = "{cur}"\n'
+                     + "".join(f"[colors.{g}]\n" + "".join(f'{n} = "{c[o + i]}"\n' for i, n in enumerate(names)) for g, o in (("normal", 0), ("bright", 8))))
+        m = re.search(r"(\d+)\.(\d+)", sh("alacritty", "--version").stdout); new = not m or (int(m[1]), int(m[2])) >= (0, 14); t = read(cfg) or ""
+        if (CFG / "alacritty/alacritty.yml").exists() and not cfg.exists(): say(f"Alacritty still uses its old .yml config: run 'alacritty migrate', then install again")
+        elif re.search(r"^\s*(?:general\.)?import\s*=", t, re.M): say(f'Alacritty: your config already imports files - add "{f}" to that list')
+        elif new and re.search(r"^\[general\]", t, re.M): write(cfg, re.sub(r"^(\[general\][^\n]*\n)", lambda m: m[1] + f'import = ["{f}"]\n', t, count=1, flags=re.M))
+        else: hook(cfg, f'{"general." if new else ""}import = ["{f}"]', top=True)
+    if "foot" in parts:
+        f = d / "foot.ini"; f.write_text(f"[colors]\nforeground={fg[1:]}\nbackground={bg[1:]}\n" + "".join(f"{g}{i}={c[o + i][1:]}\n" for g, o in (("regular", 0), ("bright", 8)) for i in range(8)))
+        hook(CFG / "foot/foot.ini", f"include={f}", top=True)
+    if "ghostty" in parts:
+        f = d / "ghostty.conf"; f.write_text(f"background = {bg}\nforeground = {fg}\ncursor-color = {cur}\n" + "".join(f"palette = {i}={x}\n" for i, x in enumerate(c)))
+        hook(CFG / "ghostty/config", f"config-file = {f}")
+    if "konsole" in parts:
+        sec = lambda n, h: f"[{n}]\nColor={rgb(h)}\n\n"
+        body = f"[General]\nDescription={T}\n\n" + sec("Background", bg) + sec("BackgroundIntense", bg) + sec("Foreground", fg) + sec("ForegroundIntense", fg)
+        body += "".join(sec(f"Color{i}", c[i]) + sec(f"Color{i}Intense", c[i + 8]) for i in range(8))
+        K = SHARE / "konsole"; K.mkdir(parents=True, exist_ok=True); (K / f"{T}.colorscheme").write_text(body)
+        old = (load().get("original") or {}).get("apps", {}).get("konsole", "").strip().split("=", 1)[-1]                    # your own profile stays the parent: font, size, shell
+        (K / f"{T}.profile").write_text(f"[Appearance]\nColorScheme={T}\n\n[General]\nName={T}\nParent={K / old if old and (K / old).exists() else 'FALLBACK/'}\n")
+        rc = CFG / "konsolerc"; t = read(rc) or ""; l = f"DefaultProfile={T}.profile\n"
+        if re.search(r"^DefaultProfile=", t, re.M): t = re.sub(r"^DefaultProfile=.*\n?", l, t, flags=re.M)
+        elif "[Desktop Entry]\n" in t: t = t.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + l, 1)
+        else: t = "[Desktop Entry]\n" + l + ("\n" + t if t else "")
+        rc.parent.mkdir(parents=True, exist_ok=True); write(rc, t)
+    if "xfceterm" in parts:
+        for key, v in (("foreground", fg), ("background", bg), ("cursor", cur), ("palette", ";".join(c)), ("cursor-use-default", "false")): gput("xfconf:xfce4-terminal", f"/color-{key}", v)
+        (SHARE / "xfce4/terminal/colorschemes").mkdir(parents=True, exist_ok=True)
+        (SHARE / f"xfce4/terminal/colorschemes/{k}.theme").write_text(f"[Scheme]\nName={T}\nColorForeground={fg}\nColorBackground={bg}\nColorCursor={cur}\nColorPalette={';'.join(c)}\n")
+    if desktop() == "kde" and "desktop" in parts:
+        groups = {"View": (bg, fg), "Window": (bg, fg), "Button": (c[0], fg), "Selection": (cur, bg), "Tooltip": (c[0], fg), "Complementary": (c[0], fg), "Header": (c[0], fg)}
+        body = "".join(f"[Colors:{g}]\nBackgroundNormal={rgb(b)}\nBackgroundAlternate={rgb(c[0])}\nForegroundNormal={rgb(f_)}\nForegroundActive={rgb(cur)}\nForegroundInactive={rgb(c[7])}\nForegroundLink={rgb(c[12])}\n"
+                       f"ForegroundVisited={rgb(c[13])}\nForegroundNegative={rgb(c[9])}\nForegroundNeutral={rgb(c[11])}\nForegroundPositive={rgb(c[10])}\nDecorationFocus={rgb(cur)}\nDecorationHover={rgb(cur)}\n\n" for g, (b, f_) in groups.items())
+        body += f"[General]\nColorScheme={T}\nName={T}\n\n[WM]\nactiveBackground={rgb(bg)}\nactiveForeground={rgb(cur)}\ninactiveBackground={rgb(bg)}\ninactiveForeground={rgb(c[7])}\n"
+        (SHARE / "color-schemes").mkdir(parents=True, exist_ok=True); (SHARE / f"color-schemes/{T}.colors").write_text(body)
 
 
 def restore_avatar(kits, o):
@@ -344,7 +492,8 @@ def delete_files(k, keep):
     for p in [HOME / f".themes/{T}", SHARE / f"icons/{T}-Icons", SHARE / f"icons/{T}-Cursor", SHARE / f"sounds/{T}", SHARE / f"gtksourceview-5/styles/{k}.xml",
               SHARE / f"gtksourceview-4/styles/{k}.xml", SHARE / f"org.gnome.Ptyxis/palettes/{k}.palette", CFG / f"btop/themes/{k}.theme", HOME / f".vim/colors/{k}.vim",
               CFG / f"k9s/skins/{k}.yaml", CFG / f"fastfetch/{k}.jsonc", CFG / f"fastfetch/{k}-logo.txt", CFG / f"fish/conf.d/{k}.fish",
-              CFG / f"fish/conf.d/{k}.fish.paused", CFG / f"environment.d/50-{k}-cursor.conf"]:
+              CFG / f"fish/conf.d/{k}.fish.paused", CFG / f"environment.d/50-{k}-cursor.conf",
+              SHARE / f"nushell/vendor/autoload/{k}.nu", SHARE / f"konsole/{T}.colorscheme", SHARE / f"konsole/{T}.profile", SHARE / f"color-schemes/{T}.colors", SHARE / f"xfce4/terminal/colorschemes/{k}.theme"]:
         rm(p)
     if not keep:
         for n in CONF_FILES: rm(CFG / k / n)
@@ -423,11 +572,11 @@ def leftovers(active):
         if our_files(k): out.append(f"{T}: {SHARE / k}")
         for p in (HOME / f".themes/{T}", SHARE / f"icons/{T}-Icons", SHARE / f"icons/{T}-Cursor", SHARE / f"sounds/{T}", CFG / f"fish/conf.d/{k}.fish", CFG / f"burn-my-windows/profiles/{k}.conf", *(CFG / k / n for n in CONF_FILES)):
             if p.exists(): out.append(f"{T}: {p}")
-        for f in (".zshrc", ".bashrc", ".tmux.conf"):
-            if f".local/share/{k}/" in (read(HOME / f) or ""): out.append(f"{T}: a line in ~/{f}")
+        for f in RC_FILES:
+            if f".local/share/{k}/" in (read(f) or ""): out.append(f"{T}: a line in {f}")
         for a in app_files():
             if a != "bat" and re.search(rf"\b{k}\b", app_line(a) or "", re.I): out.append(f"{T}: {a} setting")
-        for s, key in KEYS:
+        for s, key in gkeys():
             if re.search(rf"\b{k}\b", gget(s, key), re.I): out.append(f"{T}: {s} {key}")
         if k in gdm_kits(): out.append(f"{T}: login screen")
     return out
@@ -446,6 +595,11 @@ if __name__ == "__main__":
     c, a = (sys.argv[1:] or ["help"])[0], sys.argv[2:]
     if os.getuid() == 0: sys.exit("Run this as yourself, not with sudo.")
     if c == "begin" and len(a) == 2 and a[0] in KITS: begin(*a)
+    elif c == "put" and len(a) == 3: gput(*a)
+    elif c == "effects-fit": sys.exit(not effects_fit())
+    elif c == "look" and len(a) == 2: look(*a)
+    elif c == "ext-on" and a: ext_set(a[0], True)
+    elif c == "terminals" and len(a) == 5: terminals(*a)
     elif c == "finish" and len(a) == 2 and a[0] in KITS: finish(*a)
     elif c == "saved": st = load(); print(st.get("parts", "") if st.get("active") == a[0] else "")
     elif c == "active": print(load().get("active") or (installed() + [""])[0])

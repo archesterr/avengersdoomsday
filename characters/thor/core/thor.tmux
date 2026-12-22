@@ -1,0 +1,10 @@
+# Thor tmux colors
+set -g status-style "bg=#07090d,fg=#c1c9d4"
+set -g status-left "#[bg=#4c7cc3,fg=#07090d,bold] #S #[default] "
+set -g status-right "#[fg=#3a9aee]%H:%M #[fg=#272f42]| #[fg=#4ea4f0]#h "
+set -g window-status-format " #I:#W "
+set -g window-status-current-format "#[bg=#3a9aee,fg=#07090d,bold] #I:#W "
+set -g pane-border-style "fg=#272f42"
+set -g pane-active-border-style "fg=#3a9aee"
+set -g message-style "bg=#1c2e4a,fg=#9dbde2"
+set -g mode-style "bg=#4c7cc3,fg=#07090d"

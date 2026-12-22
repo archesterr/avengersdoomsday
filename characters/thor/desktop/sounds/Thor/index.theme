@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Thor
+Comment=Thunder, struck metal and a low horn (original, synthesized)
+Inherits=Yaru,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/thor-logo.txt",
+    // 1 = head (silver), 2 = grip (leather), 3 = runes (lightning)
+    "color": { "1": "38;2;195;205;219", "2": "38;2;122;92;64", "3": "38;2;111;183;255" },
+    "padding": { "top": 1, "left": 2, "right": 4 }
+  },
+  "display": {
+    "separator": " ▶ ",
+    "color": {
+      "keys": "38;2;78;164;240",
+      "title": "38;2;64;157;238",
+      "separator": "38;2;76;124;195",
+      "output": "38;2;193;201;212"
+    },
+    // usage percentages: low / mid / high all stay in Thor colors
+    "percent": { "color": { "green": "38;2;78;164;240", "yellow": "38;2;157;189;226", "strike": "38;2;64;157;238" } }
+  },
+  "modules": [
+    { "type": "title", "color": { "user": "38;2;64;157;238", "at": "38;2;76;124;195", "host": "38;2;157;189;226" } },
+    { "type": "separator", "string": "─" },
+    "os", "kernel", "uptime", "packages", "shell", "de", "terminal",
+    "cpu", "gpu", "memory", "disk",
+    "break", "colors"
+  ]
+}

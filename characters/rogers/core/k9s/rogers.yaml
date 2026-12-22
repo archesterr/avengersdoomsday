@@ -1,0 +1,79 @@
+# Rogers skin for k9s
+k9s:
+  body:
+    fgColor: "#d6cfbf"
+    bgColor: default
+    logoColor: "#dcc9a3"
+  prompt:
+    fgColor: "#d6cfbf"
+    bgColor: default
+    suggestColor: "#4c78c3"
+  info:
+    fgColor: "#dc2635"
+    sectionColor: "#d6cfbf"
+  dialog:
+    fgColor: "#d6cfbf"
+    bgColor: default
+    buttonFgColor: "#06090e"
+    buttonBgColor: "#4c78c3"
+    buttonFocusFgColor: "#06090e"
+    buttonFocusBgColor: "#dcc9a3"
+    labelFgColor: "#dcc9a3"
+    fieldFgColor: "#d6cfbf"
+  frame:
+    border:
+      fgColor: "#1e2d4b"
+      focusColor: "#dc2635"
+    menu:
+      fgColor: "#d6cfbf"
+      keyColor: "#e45a65"
+      numKeyColor: "#dcc9a3"
+    crumbs:
+      fgColor: "#06090e"
+      bgColor: "#4c78c3"
+      activeColor: "#dcc9a3"
+    status:
+      newColor: "#e55e69"
+      modifyColor: "#dcc9a3"
+      addColor: "#e45a65"
+      errorColor: "#e24c59"
+      highlightColor: "#dcc9a3"
+      killColor: "#5c7cbd"
+      completedColor: "#1e2d4b"
+    title:
+      fgColor: "#d6cfbf"
+      bgColor: default
+      highlightColor: "#dcc9a3"
+      counterColor: "#e45a65"
+      filterColor: "#dc2635"
+  views:
+    charts:
+      bgColor: default
+      defaultDialColors: ["#4c78c3", "#e24c59"]
+      defaultChartColors: ["#4c78c3", "#e24c59"]
+    table:
+      fgColor: "#d6cfbf"
+      bgColor: default
+      cursorFgColor: "#06090e"
+      cursorBgColor: "#dc2635"
+      markColor: "#dcc9a3"
+      header:
+        fgColor: "#dcc9a3"
+        bgColor: default
+        sorterColor: "#e45a65"
+    xray:
+      fgColor: "#d6cfbf"
+      bgColor: default
+      cursorColor: "#dc2635"
+      graphicColor: "#4c78c3"
+      showIcons: false
+    yaml:
+      keyColor: "#dcc9a3"
+      colonColor: "#5c7cbd"
+      valueColor: "#d6cfbf"
+    logs:
+      fgColor: "#d6cfbf"
+      bgColor: default
+      indicator:
+        fgColor: "#dcc9a3"
+        bgColor: default

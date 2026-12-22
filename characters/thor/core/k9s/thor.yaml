@@ -1,0 +1,79 @@
+# Thor skin for k9s
+k9s:
+  body:
+    fgColor: "#c1c9d4"
+    bgColor: default
+    logoColor: "#9dbde2"
+  prompt:
+    fgColor: "#c1c9d4"
+    bgColor: default
+    suggestColor: "#4c7cc3"
+  info:
+    fgColor: "#3a9aee"
+    sectionColor: "#c1c9d4"
+  dialog:
+    fgColor: "#c1c9d4"
+    bgColor: default
+    buttonFgColor: "#07090d"
+    buttonBgColor: "#4c7cc3"
+    buttonFocusFgColor: "#07090d"
+    buttonFocusBgColor: "#9dbde2"
+    labelFgColor: "#9dbde2"
+    fieldFgColor: "#c1c9d4"
+  frame:
+    border:
+      fgColor: "#272f42"
+      focusColor: "#3a9aee"
+    menu:
+      fgColor: "#c1c9d4"
+      keyColor: "#4ea4f0"
+      numKeyColor: "#9dbde2"
+    crumbs:
+      fgColor: "#07090d"
+      bgColor: "#4c7cc3"
+      activeColor: "#9dbde2"
+    status:
+      newColor: "#53a7f0"
+      modifyColor: "#9dbde2"
+      addColor: "#4ea4f0"
+      errorColor: "#409dee"
+      highlightColor: "#9dbde2"
+      killColor: "#6f80aa"
+      completedColor: "#272f42"
+    title:
+      fgColor: "#c1c9d4"
+      bgColor: default
+      highlightColor: "#9dbde2"
+      counterColor: "#4ea4f0"
+      filterColor: "#3a9aee"
+  views:
+    charts:
+      bgColor: default
+      defaultDialColors: ["#4c7cc3", "#409dee"]
+      defaultChartColors: ["#4c7cc3", "#409dee"]
+    table:
+      fgColor: "#c1c9d4"
+      bgColor: default
+      cursorFgColor: "#07090d"
+      cursorBgColor: "#3a9aee"
+      markColor: "#9dbde2"
+      header:
+        fgColor: "#9dbde2"
+        bgColor: default
+        sorterColor: "#4ea4f0"
+    xray:
+      fgColor: "#c1c9d4"
+      bgColor: default
+      cursorColor: "#3a9aee"
+      graphicColor: "#4c7cc3"
+      showIcons: false
+    yaml:
+      keyColor: "#9dbde2"
+      colonColor: "#6f80aa"
+      valueColor: "#c1c9d4"
+    logs:
+      fgColor: "#c1c9d4"
+      bgColor: default
+      indicator:
+        fgColor: "#9dbde2"
+        bgColor: default

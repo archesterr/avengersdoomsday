@@ -10,6 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 ROOT=$PWD
+command -v python3 >/dev/null || { echo "python3 is needed. Install it with your package manager first."; exit 1; }
 . ./lib.sh
 if [ "$(id -u)" = 0 ]; then
   echo "Don't run this with sudo - your theme settings would go to root's account instead of yours."
@@ -21,7 +22,7 @@ kit() { python3 "$ROOT/kit.py" "$@"; }
 # the characters in this repo: characters/*, or the repo itself when it holds just one
 if [ -d characters ]; then CHARS=$(ls characters); else CHARS=$(basename core/*-env.sh -env.sh); fi
 dir_of() { if [ -d "$ROOT/characters/$1" ]; then echo "$ROOT/characters/$1"; else echo "$ROOT"; fi; }
-about() { case $1 in doom) echo "Doctor Doom: emerald, jade and dark iron";; stark) echo "Tony Stark: hot-rod red, gold and arc blue, with J.A.R.V.I.S.";; interstellar) echo "Interstellar: amber, ice and deep space, with TARS";; esac; }
+about() { case $1 in doom) echo "Doctor Doom: emerald, jade and dark iron";; stark) echo "Tony Stark: hot-rod red, gold and arc blue, with J.A.R.V.I.S.";; thor) echo "Thor: lightning blue, silver and storm grey";; rogers) echo "Steve Rogers: brick red, cream and navy";; interstellar) echo "Interstellar: amber, ice and deep space, with TARS";; esac; }
 
 char=; mode=menu; only=; skip=; remove=0
 while [ $# -gt 0 ]; do case $1 in
@@ -30,6 +31,7 @@ while [ $# -gt 0 ]; do case $1 in
   --skip) skip=${2:?--skip needs a list}; shift;; --skip=*) skip=${1#*=};;
   --remove|remove) remove=1;; --status|status) kit status; exit 0;; --detect|--list|detect) print_detected; exit 0;;
   -h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 0;;
+  tony|tony-stark|iron-man) char=stark;; steve|steve-rogers|captain|captain-america) char=rogers;; doctor-doom) char=doom;;
   *) if echo "$CHARS" | grep -qx -- "$1"; then char=$1; else echo "unknown option: $1 (try --help)"; exit 1; fi;; esac; shift; done
 [ "$remove" = 0 ] || { kit remove; exit $?; }
 
@@ -44,7 +46,7 @@ if [ -z "$char" ]; then
     items=(); for c in $CHARS; do on=; if [ "$c" = "$active" ]; then on='  (on now)'; fi; items+=("$c" "$(about "$c")$on"); done
     [ -z "$active" ] || items+=(remove "Take $active off, back to your own desktop")
     char=$(whiptail --title "Avengers Doomsday desktop" --notags --default-item "${active:-$(echo "$CHARS" | head -1)}" --menu \
-      "Choose your character. The other one is removed completely first." 14 84 4 "${items[@]}" 3>&1 1>&2 2>&3) || { echo "Cancelled - nothing changed."; exit 0; }
+      "Choose your character. The one that is on is removed completely first." 15 84 5 "${items[@]}" 3>&1 1>&2 2>&3) || { echo "Cancelled - nothing changed."; exit 0; }
   else
     echo "Choose your character:"; for c in $CHARS; do echo "  $c - $(about "$c")"; done; [ -z "$active" ] || echo "  remove - take $active off"
     read -rp "> " char; echo "$CHARS" | grep -qx -- "$char" || [ "$char" = remove ] || { echo "Cancelled - nothing changed."; exit 0; }
@@ -82,7 +84,7 @@ elif [ "$mode" = menu ] && [ "$tty" = 1 ]; then
   done
 fi
 for s in $(echo "$skip" | tr ',' ' '); do
-  kit_ids | grep -qx -- "$s" || { echo "unknown part: $s"; exit 1; }
+  has_line "$(kit_ids)" "$s" || { echo "unknown part: $s"; exit 1; }
   sel=$(echo "$sel" | grep -vx -- "$s" || true)
 done
 bad=$(echo "$sel" | grep . | grep -vxF "$(kit_ids)" || true); [ -z "$bad" ] || { echo "unknown part(s): $bad   (the parts: $(kit_ids | paste -sd, -))"; exit 1; }
@@ -101,14 +103,14 @@ kit begin "$char" "$KIT_PARTS"
 ln -sfn "$ROOT/apply-everything.sh" "$HOME/.local/bin/avengers"
 echo; echo "Installing $T: ${KIT_PARTS//,/, }"
 cd "$KIT"
-if any wallpaper avatar desktop terminal tmux p10k; then step "Desktop basics, terminal colors"; bash "core/apply-$char.sh"; fi
-if any bash zsh fish; then step "$T in your shells"; bash core/apply-shells.sh; fi
+if any wallpaper avatar desktop terminal kitty alacritty foot ghostty konsole xfceterm tmux p10k; then step "Desktop basics, terminal colors"; bash "core/apply-$char.sh"; fi
+if any bash zsh fish ksh nushell; then step "$T in your shells"; bash core/apply-shells.sh; fi
 if any fastfetch btop vim bat k9s vscode desktop chrome p10k; then step "Terminal apps"; bash "core/apply-$char-apps.sh"; fi
-if want desktop; then step "Ubuntu theme (windows, top bar, GNOME apps)"; bash ubuntu/apply-ubuntu-theme.sh; fi
+if want desktop; then step "Window theme"; bash ubuntu/apply-ubuntu-theme.sh; fi
 if any dock texteditor firefox; then step "Dock, Text Editor, Firefox"; bash extras/apply-extras.sh; fi
 if any icons cursor; then step "Icons and mouse cursor"; bash icons-cursor/apply-icons-cursor.sh; fi
 if any sounds wallpapers effects; then
-  step "Sounds, wallpapers, window effects"
+  step "Sounds, wallpapers, window motion"
   if want sounds; then bash desktop/apply-sounds.sh || echo "  sounds skipped"; fi
   # if no wallpaper can be downloaded, the generated one that slowly breathes instead
   if want wallpapers; then bash desktop/apply-wallpapers.sh || bash desktop/apply-wallpaper-anim.sh || echo "  wallpaper step skipped"; fi
@@ -120,4 +122,4 @@ kit finish "$char" "$KIT_PARTS"
 
 step "Check"; bash "$char-audit.sh"; kit status | grep -A20 leftovers
 echo; echo "Log out and back in once so the top bar, dock, cursor, window effects and login screen all switch over."
-echo "Switch, change or remove any time:  avengers   (or: avengers stark | avengers doom | avengers --remove)"
+echo "Switch, change or remove any time:  avengers   (or: avengers $(echo $CHARS | sed 's/ / | avengers /g') | avengers --remove)"

@@ -1,0 +1,13 @@
+/* Rogers for Obsidian: Settings > Appearance > CSS snippets (put this file in <vault>/.obsidian/snippets/) */
+.theme-dark {
+  --background-primary: #06090e; --background-primary-alt: #1c2d4a;
+  --background-secondary: #1c2d4a; --background-secondary-alt: #06090e;
+  --background-modifier-border: #1c2d4a; --background-modifier-hover: #1c2d4a;
+  --text-normal: #d6cfbf; --text-muted: #a0906a; --text-faint: #4262a1;
+  --text-accent: #e24c59; --text-accent-hover: #e45a65;
+  --interactive-accent: #4c78c3; --interactive-accent-hover: #e24c59;
+  --text-selection: rgba(76, 120, 195, 0.35);
+  --link-color: #e24c59; --link-color-hover: #dcc9a3;
+  --color-red: #5778bb; --color-orange: #a0906a; --color-yellow: #dcc9a3; --color-green: #e24c59;
+  --color-cyan: #e55e69; --color-blue: #dc2635; --color-purple: #4c78c3; --color-pink: #e45a65;
+}

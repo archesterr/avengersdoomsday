@@ -1,0 +1,4 @@
+/* ROGERS-THEME: navy new-tab and home pages */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  body, html { background-color: #06090e !important; color: #d6cfbf !important; }
+}

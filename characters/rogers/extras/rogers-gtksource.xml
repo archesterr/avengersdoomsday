@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rogers code colors for GNOME Text Editor / gedit (GtkSourceView) -->
+<style-scheme id="rogers" name="Rogers" version="1.0" kind="dark">
+  <author>Rogers kit</author>
+  <description>Brick red, cream and navy</description>
+
+  <color name="bg"       value="#06090e"/>
+  <color name="bg-line"  value="#1c2d4a"/>
+  <color name="dim"     value="#1e2d4b"/>
+  <color name="steel"    value="#3e5c98"/>
+  <color name="fg"       value="#d6cfbf"/>
+  <color name="pale"     value="#e4d6b9"/>
+  <color name="strike"     value="#4c78c3"/>
+  <color name="moss"     value="#dc2635"/>
+  <color name="bright"     value="#e45a65"/>
+  <color name="glow"     value="#e24c59"/>
+  <color name="frost"    value="#dcc9a3"/>
+  <color name="sea"      value="#e55e69"/>
+  <color name="deep"     value="#3861a9"/>
+
+  <style name="text"                foreground="fg" background="bg"/>
+  <style name="selection"           foreground="bg" background="moss"/>
+  <style name="selection-unfocused" foreground="fg" background="dim"/>
+  <style name="cursor"              foreground="glow"/>
+  <style name="secondary-cursor"    foreground="strike"/>
+  <style name="current-line"        background="bg-line"/>
+  <style name="line-numbers"        foreground="dim" background="bg"/>
+  <style name="current-line-number" foreground="glow" background="bg-line" bold="true"/>
+  <style name="right-margin"        foreground="dim" background="bg-line"/>
+  <style name="draw-spaces"         foreground="dim"/>
+  <style name="bracket-match"       foreground="glow" bold="true" underline="true"/>
+  <style name="bracket-mismatch"    foreground="pale" background="deep"/>
+  <style name="search-match"        foreground="bg" background="frost"/>
+
+  <style name="def:comment"         foreground="steel" italic="true"/>
+  <style name="def:shebang"         foreground="steel" bold="true"/>
+  <style name="def:doc-comment-element" foreground="moss" italic="true"/>
+  <style name="def:string"          foreground="bright"/>
+  <style name="def:special-char"    foreground="glow"/>
+  <style name="def:constant"        foreground="frost"/>
+  <style name="def:number"          foreground="frost"/>
+  <style name="def:boolean"         foreground="frost" bold="true"/>
+  <style name="def:keyword"         foreground="moss" bold="true"/>
+  <style name="def:statement"       foreground="moss" bold="true"/>
+  <style name="def:type"            foreground="sea"/>
+  <style name="def:function"        foreground="pale"/>
+  <style name="def:identifier"      foreground="fg"/>
+  <style name="def:preprocessor"    foreground="strike"/>
+  <style name="def:builtin"         foreground="sea"/>
+  <style name="def:emphasis"        italic="true"/>
+  <style name="def:strong-emphasis" bold="true"/>
+  <style name="def:link-text"       foreground="glow" underline="single"/>
+  <style name="def:error"           foreground="pale" background="deep" bold="true"/>
+  <style name="def:warning"         foreground="bg" background="frost"/>
+  <style name="def:note"            foreground="bg" background="bright" bold="true"/>
+  <style name="def:underlined"      underline="single"/>
+  <style name="def:heading"         foreground="glow" bold="true"/>
+  <style name="def:insertion"       foreground="bright"/>
+  <style name="def:deletion"        foreground="steel" strikethrough="true"/>
+
+  <style name="diff:added-line"     foreground="bright"/>
+  <style name="diff:removed-line"   foreground="steel"/>
+  <style name="diff:changed-line"   foreground="frost"/>
+  <style name="diff:location"       foreground="strike" bold="true"/>
+</style-scheme>

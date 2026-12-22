@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Rogers
+Comment=Brass, struck metal and typewriter ticks (original, synthesized)
+Inherits=Yaru,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo
