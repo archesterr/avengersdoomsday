@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared engine of the character kits (Doom, Stark, Thor, Rogers, Interstellar): remembers what your desktop looked like before any
+"""Shared engine of the character kits (Doom, Stark, Thor, Rogers): remembers what your desktop looked like before any
 character, and takes a character off again completely, so nothing of the last one is left when you switch or remove.
 
   kit.py status            which character is on, and anything left over from another one
@@ -17,12 +17,12 @@ CFG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 SHARE = HOME / ".local/share"
 BASE = SHARE / "character-kit"
 STATE = BASE / "state.json"
-KITS = {"doom": "Doom", "stark": "Stark", "thor": "Thor", "rogers": "Rogers", "interstellar": "Interstellar"}
-CMDS = {"doom": ["doom"], "stark": ["stark", "jarvis"], "thor": ["thor"], "rogers": ["rogers", "steve"], "interstellar": ["interstellar", "tars"]}
+KITS = {"doom": "Doom", "stark": "Stark", "thor": "Thor", "rogers": "Rogers"}
+CMDS = {"doom": ["doom"], "stark": ["stark", "jarvis"], "thor": ["thor"], "rogers": ["rogers", "steve"]}
 # prompt colors each kit wrote into ~/.p10k.zsh, in the order 76 178 39 196 (Powerlevel10k's own)
 P10K = {"doom": "6fcf97 9fe0b8 7fc4ad 4ee08f", "stark": "f0bf4e e7cf98 f0c153 eeba40",
-        "thor": "4ea4f0 9dbde2 53a7f0 409dee", "rogers": "e45a65 dcc9a3 e55e69 e24c59", "interstellar": "f0b54e e7ca98 f0b653 eeae40"}
-NAME = r"(?:doom|stark|thor|rogers|interstellar)"
+        "thor": "4ea4f0 9dbde2 53a7f0 409dee", "rogers": "e45a65 dcc9a3 e55e69 e24c59"}
+NAME = r"(?:doom|stark|thor|rogers)"
 # a value one of the kits wrote: 'Doom', 'Doom-Icons', skin: doom, a path in its folder (not just any text with "doom" in it)
 MINE = re.compile(rf"(?:^|[\"'\s=]){NAME}(?:-Icons|-Cursor|\.profile)?(?=[\"'\s,]|$)|\.local/share/{NAME}/|{NAME}-THEME", re.I)
 CSS = re.compile(rf"{NAME}-THEME", re.I)
@@ -81,6 +81,11 @@ def write(p, text):
 def load():
     try: return json.loads(STATE.read_text())
     except (OSError, ValueError): return {}
+
+
+def active():
+    """The character that is on, if it is one of ours."""
+    a = load().get("active"); return a if a in KITS else None
 
 
 def save(st):
@@ -583,7 +588,7 @@ def leftovers(active):
 
 
 def status():
-    st = load(); a = st.get("active"); was = installed()
+    st = load(); a = active(); was = installed()
     print(f"character: {KITS[a] if a else 'none'}")
     if a: print("parts:     " + st.get("parts", "").replace(",", ", "))
     if not a and was: print("found:     " + ", ".join(KITS[k] for k in was) + " (installed by the older separate kits)")
@@ -602,7 +607,7 @@ if __name__ == "__main__":
     elif c == "terminals" and len(a) == 5: terminals(*a)
     elif c == "finish" and len(a) == 2 and a[0] in KITS: finish(*a)
     elif c == "saved": st = load(); print(st.get("parts", "") if st.get("active") == a[0] else "")
-    elif c == "active": print(load().get("active") or (installed() + [""])[0])
+    elif c == "active": print(active() or (installed() + [""])[0])
     elif c == "status": status()
     elif c == "remove": sys.exit(remove())
     elif c == "detect": sys.exit(subprocess.run(["bash", "-c", '. "$1"; print_detected', "_", str(Path(__file__).resolve().parent / "lib.sh")]).returncode)

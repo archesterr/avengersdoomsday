@@ -46,7 +46,7 @@ avengers --status        # which character is on, and any leftovers of another o
 avengers --remove        # everything off, back to your own desktop
 ```
 
-Only one character is on at a time. **Every run first takes the installed one off completely**: settings, theme files, icons, wallpapers, background timers and shell lines. What you untick is removed too. This also covers characters installed from the older `doom-ubuntu` and `stark-ubuntu` repos, and from [interstellar](https://github.com/archesterr/interstellar). Details and emergency steps: [`ROLLBACK.md`](ROLLBACK.md).
+Only one character is on at a time. **Every run first takes the installed one off completely**: settings, theme files, icons, wallpapers, background timers and shell lines. What you untick is removed too. This also covers characters installed from the older `doom-ubuntu` and `stark-ubuntu` repos. Details and emergency steps: [`ROLLBACK.md`](ROLLBACK.md).
 
 ## What changes
 
