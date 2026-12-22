@@ -2,6 +2,7 @@
 # Off: `thor off` (reactions) / `thor anim off` (opening animation) / THOR_BANNER=0 (no banner).
 [[ -o interactive ]] || return 0
 source ~/.local/share/thor/thor-env.sh
+fpath=(~/.local/share/thor/completion $fpath)               # Tab completion: your own compinit finds it, or the first prompt hooks it in
 zmodload zsh/datetime 2>/dev/null
 typeset -g _THOR_OFF_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/thor/off
 _thor_on() { [[ -z $THOR_OFF && ! -e $_THOR_OFF_FILE ]] }
@@ -30,6 +31,8 @@ _thor_precmd() {
     elif (( rc != 0 && rc != 130 && dt >= 60 )); then thor react fail $rc $dt "$_thor_cmd"; fi
   fi
   _thor_ran=
+  (( $+functions[compdef] )) || { autoload -Uz compinit; compinit -i -d ~/.local/share/thor/completion/.zcompdump; }      # you never set up completion: do it once here
+  (( ! $+_comps[thor] )) && { autoload -Uz _thor; compdef _thor thor; }
   return $rc
 }
 autoload -Uz add-zsh-hook

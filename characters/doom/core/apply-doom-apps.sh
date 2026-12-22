@@ -97,20 +97,9 @@ if command -v code >/dev/null; then
 fi
 fi
 
-if want desktop; then
-echo "> GNOME top bar / shell theme"
-for accent in viridian prussiangreen sage olive; do
-  if [ -d "/usr/share/themes/Yaru-$accent-dark/gnome-shell" ]; then
-    gsettings set org.gnome.shell.extensions.user-theme name "Yaru-$accent-dark" 2>/dev/null \
-      || echo "  couldn't set shell theme - pick Yaru-$accent-dark in Extensions > User Themes"
-    break
-  fi
-done
-fi
-
 if want chrome; then
 echo "> Chrome theme (one manual step)"
-rm -rf "$DOOM/chrome-theme"; cp -r chrome-theme "$DOOM/"
+rm -rf "$DOOM/chrome-theme"; cp -r chrome-theme "$DOOM/"; mkdir -p "$DOOM/chrome-theme/images"; cp -f doom-wallpaper-single.jpg "$DOOM/chrome-theme/images/ntp.jpg"
 echo "  Chrome > chrome://extensions > turn on Developer mode > Load unpacked > pick:"
 echo "  $DOOM/chrome-theme"
 fi

@@ -9,12 +9,17 @@ DOOM="$HOME/.local/share/doom"; CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 mkdir -p "$DOOM" "$HOME/.local/bin"
 
 # the command itself: one program for every shell (also usable from ksh, dash, nushell ... via ~/.local/bin)
-cp -f doom doom-env.sh doom.bash doom.zsh doom-doctor.sh "$DOOM/"; chmod +x "$DOOM/doom" "$DOOM/doom-doctor.sh"
-ln -sf "$DOOM/doom" "$HOME/.local/bin/doom"
-rm -f "$DOOM/doom-magic.zsh" "$DOOM/doom-banner.zsh"        # older versions
+cp -f doom-env.sh doom.bash doom.zsh doom.ksh doom-doctor.sh persona.py "$KIT_ROOT/common/toolkit.py" "$DOOM/"; cp -f "$KIT_ROOT/common/launcher" "$DOOM/doom"
+chmod +x "$DOOM/doom" "$DOOM/doom-doctor.sh"; mkdir -p "$DOOM/completion"
+for x in bash zsh fish; do f=doom.$x; [ $x != zsh ] || f=_doom; "$DOOM/doom" completions $x > "$DOOM/completion/$f"; done
+link() {   # a program of your own with the same name in ~/.local/bin is left alone
+  local l="$HOME/.local/bin/$1"
+  if [ -e "$l" ] && [ "$(readlink "$l")" != "$DOOM/doom" ]; then echo "  ! ~/.local/bin/$1 is yours - kept, not replaced"; else ln -sf "$DOOM/doom" "$l"; fi
+}
+link "doom"
 mkdir -p "$CFG/fastfetch"; cp -f fastfetch/doom-logo.txt "$CFG/fastfetch/"   # the crest shown when there's no portrait
-has chafa || echo "  for the portrait next to the banner: sudo apt install -y chafa"
-echo "  ✓ doom command: $HOME/.local/bin/doom"
+has chafa || echo "  for the portrait next to the banner: $(how chafa)"
+echo "  ✓ doom: $HOME/.local/bin/doom"
 
 # edit an rc file safely: $1 file, $2 checker (bash -n / zsh -n / fish -n), then the edit runs as "$@"
 safe_edit() {
@@ -51,4 +56,16 @@ if want fish && has fish; then
   echo "  ✓ fish  (~/.config/fish/conf.d/doom.fish)"
 fi
 
-echo "  Open a new terminal. Try: doom fire · doom vortex · doom storm · doom spell · doom say Kneel"
+if want ksh; then
+  LINE='[ -r ~/.local/share/doom/doom.ksh ] && . ~/.local/share/doom/doom.ksh'
+  for x in ksh mksh; do
+    has $x || continue; RC="$HOME/.${x}rc"; touch "$RC"
+    grep -qxF "$LINE" "$RC" || printf '%s\n' "$LINE" >> "$RC"; echo "  ✓ $x   (~/.${x}rc)"
+  done
+fi
+
+if want nushell && has nu; then
+  D="$HOME/.local/share/nushell/vendor/autoload"; mkdir -p "$D"; cp -f doom.nu "$D/doom.nu"; echo "  ✓ nushell  ($D/doom.nu)"
+fi
+
+echo "  Open a new terminal and type doom. Tab completes; doom help gates explains one command."

@@ -44,18 +44,9 @@ def recolor_text(text):
 
 def recolor_png(path):
     """Same mapping, per pixel (alpha kept). Symbolic PNGs are tinted at runtime, so they're skipped."""
-    try:
-        import numpy as np
-        from PIL import Image
-    except ImportError:          # text-only themes don't need it; icons do (sudo apt install python3-pil python3-numpy)
-        return
-    im = Image.open(path).convert("RGBA")
-    a = np.asarray(im).copy()
-    rgb = a[..., :3].reshape(-1, 3)
-    uniq, inv = np.unique(rgb, axis=0, return_inverse=True)
-    mapped = np.array([remap(*map(int, c)) for c in uniq], dtype=np.uint8)
-    a[..., :3] = mapped[inv.reshape(-1)].reshape(a.shape[:2] + (3,))
-    Image.fromarray(a, "RGBA").save(path)
+    try: from PIL import Image
+    except ImportError: return                       # the few slider pictures keep Yaru's color then
+    im = Image.open(path).convert("RGBA"); im.putdata([(*remap(r, g, b), a) for r, g, b, a in im.getdata()]); im.save(path)
 
 
 def recolor_tree(src, dst):

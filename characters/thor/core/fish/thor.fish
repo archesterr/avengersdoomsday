@@ -43,6 +43,8 @@ function __thor_postexec --on-event fish_postexec
     end
 end
 
+test -r ~/.local/share/thor/completion/thor.fish; and source ~/.local/share/thor/completion/thor.fish      # Tab completion
+
 # the banner replaces fish's greeting
 set -g fish_greeting
 test "$THOR_BANNER" != 0; and isatty stdout; and thor banner

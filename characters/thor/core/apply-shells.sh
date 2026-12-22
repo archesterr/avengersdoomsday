@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Thor in bash, zsh and fish: the `thor` command, banner, reactions and colors. Each rc file is checked
+# Thor in bash, zsh and fish: the `thor` command, zsh and fish: the `thor` command, banner, reactions and colors. Each rc file is checked
 # after the edit; anything that breaks is put back.
 set -euo pipefail
 trap 'echo "!! FAILED at apply-shells.sh line $LINENO: $BASH_COMMAND" >&2' ERR
@@ -9,7 +9,9 @@ THOR="$HOME/.local/share/thor"; CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 mkdir -p "$THOR" "$HOME/.local/bin"
 
 # the command itself: one program for every shell (also usable from ksh, dash, nushell ... via ~/.local/bin)
-cp -f thor thor-env.sh thor.bash thor.zsh thor.ksh thor-doctor.sh "$THOR/"; chmod +x "$THOR/thor" "$THOR/thor-doctor.sh"
+cp -f thor-env.sh thor.bash thor.zsh thor.ksh thor-doctor.sh persona.py "$KIT_ROOT/common/toolkit.py" "$THOR/"; cp -f "$KIT_ROOT/common/launcher" "$THOR/thor"
+chmod +x "$THOR/thor" "$THOR/thor-doctor.sh"; mkdir -p "$THOR/completion"
+for x in bash zsh fish; do f=thor.$x; [ $x != zsh ] || f=_thor; "$THOR/thor" completions $x > "$THOR/completion/$f"; done
 link() {   # a program of your own with the same name in ~/.local/bin is left alone
   local l="$HOME/.local/bin/$1"
   if [ -e "$l" ] && [ "$(readlink "$l")" != "$THOR/thor" ]; then echo "  ! ~/.local/bin/$1 is yours - kept, not replaced"; else ln -sf "$THOR/thor" "$l"; fi
@@ -17,7 +19,7 @@ link() {   # a program of your own with the same name in ~/.local/bin is left al
 link "thor"
 mkdir -p "$CFG/fastfetch"; cp -f fastfetch/thor-logo.txt "$CFG/fastfetch/"   # the crest shown when there's no portrait
 has chafa || echo "  for the portrait next to the banner: $(how chafa)"
-echo "  ✓ thor command: $HOME/.local/bin/thor"
+echo "  ✓ thor: $HOME/.local/bin/thor"
 
 # edit an rc file safely: $1 file, $2 checker (bash -n / zsh -n / fish -n), then the edit runs as "$@"
 safe_edit() {
@@ -66,4 +68,4 @@ if want nushell && has nu; then
   D="$HOME/.local/share/nushell/vendor/autoload"; mkdir -p "$D"; cp -f thor.nu "$D/thor.nu"; echo "  ✓ nushell  ($D/thor.nu)"
 fi
 
-echo "  Open a new terminal. Try: thor lightning · thor bifrost · thor asgard · thor hammer · thor say Verily"
+echo "  Open a new terminal and type thor. Tab completes; thor help heimdall explains one command."

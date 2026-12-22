@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the Rogers icon theme (brick-red/navy Yaru) and/or the Rogers cursor (brick red with cream trim). Run without sudo.
+# Installs the Rogers icons and/or the Rogers mouse pointer, both drawn for this kit. Run without sudo.
 set -euo pipefail
 cd "$(dirname "$0")"
 . ../../../lib.sh
@@ -20,14 +20,13 @@ if want icons; then
 fi
 
 if want cursor; then
-  install_theme Rogers-Cursor
+  rm -rf "$ICONS/Rogers-Cursor"; python3 -m tarfile -e Rogers-Cursor.tar.xz "$ICONS" 2>/dev/null
   # legacy / Xwayland apps read the default cursor from ~/.icons/default
   mkdir -p "$HOME/.icons/default"
   [ -f "$HOME/.icons/default/index.theme" ] && [ ! -f "$HOME/.icons/default/index.theme.yours" ] \
     && ! grep -q Rogers-Cursor "$HOME/.icons/default/index.theme" \
     && cp "$HOME/.icons/default/index.theme" "$HOME/.icons/default/index.theme.yours"
   printf '[Icon Theme]\nName=Default\nInherits=Rogers-Cursor\n' > "$HOME/.icons/default/index.theme"
-  gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita'; sleep 0.5     # a real change makes running apps reload it
   gsettings set org.gnome.desktop.interface cursor-theme 'Rogers-Cursor'
   python3 "$KIT_ROOT"/kit.py look cursor Rogers-Cursor
   # Make it stick everywhere: GTK settings files and the login-session environment can override gsettings

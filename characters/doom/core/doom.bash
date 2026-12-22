@@ -16,18 +16,19 @@ command_not_found_handle() {
 }
 
 # before / after each command (works alongside bash-preexec, starship and friends)
-_doom_t0= _doom_ran= _doom_ready=
+_doom_t0= _doom_ran= _doom_ready= _doom_cmd=
 _doom_preexec() {
   _doom_on || return 0
-  _doom_t0=$SECONDS _doom_ran=1
+  _doom_cmd=$1 _doom_t0=$SECONDS _doom_ran=1
   [[ -t 1 ]] && case $1 in "git push"*|ssh\ *|"kubectl delete"*|"rm -rf"*|"rm -fr"*) doom react pre "$1" ;; esac
 }
 _doom_precmd() {
   local rc=$?                                 # first statement: the next PROMPT_COMMAND parts still see the exit status
   if [[ -n $_doom_ran && -t 1 ]] && _doom_on; then
     local dt=$(( SECONDS - ${_doom_t0:-$SECONDS} ))
-    if (( rc >= 2 && rc != 127 && rc != 130 && rc != 141 && rc != 148 )); then doom react fail $rc
-    elif (( rc == 0 && dt >= 15 )); then doom react done $dt; fi
+    if (( rc >= 2 && rc != 127 && rc != 130 && rc != 141 && rc != 148 )); then doom react fail $rc $dt "$_doom_cmd"
+    elif (( rc == 0 && dt >= 15 )); then doom react done $dt "$_doom_cmd"
+    elif (( rc != 0 && rc != 130 && dt >= 60 )); then doom react fail $rc $dt "$_doom_cmd"; fi
   fi
   _doom_ran=
   return $rc
@@ -52,6 +53,8 @@ if [[ ${DOOM_PROMPT:-1} != 0 && $PS1 == *'\u@\h'* ]]; then
   _doom_git() { local b; b=$(git symbolic-ref --short HEAD 2>/dev/null) && printf ' \001\033[38;2;95;163;122m\002 %s' "$b"; }
   PS1='\[\033[38;2;63;138;92m\]╭─\[\033[1;38;2;78;224;143m\]✦ \u\[\033[0;38;2;74;99;86m\] in \[\033[38;2;159;224;184m\]\w$(_doom_git)\n\[\033[38;2;63;138;92m\]╰─\[\033[38;2;78;224;143m\]❯\[\033[0m\] '
 fi
+[[ -z $(trap -p EXIT) ]] && trap '_doom_on && [[ -t 1 ]] && doom farewell' EXIT      # closing motion; never replaces a trap of yours
+[ -r ~/.local/share/doom/completion/doom.bash ] && . ~/.local/share/doom/completion/doom.bash              # Tab completion
 bind 'set colored-stats on' 2>/dev/null; bind 'set colored-completion-prefix on' 2>/dev/null
 
 [[ ${DOOM_BANNER:-1} != 0 && -t 1 ]] && doom banner

@@ -2,11 +2,12 @@
 # Off: `rogers off` (reactions) / `rogers anim off` (opening animation) / ROGERS_BANNER=0 (no banner).
 [[ -o interactive ]] || return 0
 source ~/.local/share/rogers/rogers-env.sh
+fpath=(~/.local/share/rogers/completion $fpath)               # Tab completion: your own compinit finds it, or the first prompt hooks it in
 zmodload zsh/datetime 2>/dev/null
 typeset -g _ROGERS_OFF_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rogers/off
 _rogers_on() { [[ -z $ROGERS_OFF && ! -e $_ROGERS_OFF_FILE ]] }
 
-# unknown command: Rogers' line, then Ubuntu's own handler (apt suggestions)
+# unknown command: Rogers's line, then Ubuntu's own handler (apt suggestions)
 if (( $+functions[command_not_found_handler] )) && (( ! $+functions[_rogers_orig_cnf] )); then
   functions -c command_not_found_handler _rogers_orig_cnf
 fi
@@ -30,6 +31,8 @@ _rogers_precmd() {
     elif (( rc != 0 && rc != 130 && dt >= 60 )); then rogers react fail $rc $dt "$_rogers_cmd"; fi
   fi
   _rogers_ran=
+  (( $+functions[compdef] )) || { autoload -Uz compinit; compinit -i -d ~/.local/share/rogers/completion/.zcompdump; }      # you never set up completion: do it once here
+  (( ! $+_comps[rogers] )) && { autoload -Uz _rogers; compdef _rogers rogers steve; }
   return $rc
 }
 autoload -Uz add-zsh-hook

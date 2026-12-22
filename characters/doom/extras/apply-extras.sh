@@ -5,7 +5,6 @@ trap 'echo "!! FAILED at apply-extras.sh line $LINENO: $BASH_COMMAND" >&2' ERR
 cd "$(dirname "$0")"
 . ../../../lib.sh
 
-has_key() { gsettings list-keys "$1" 2>/dev/null | grep -qx "$2"; }
 
 if want dock; then
 echo "> Dock (dark iron background, emerald running dots)"

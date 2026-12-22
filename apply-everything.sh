@@ -24,6 +24,12 @@ if [ -d characters ]; then CHARS=$(ls characters); else CHARS=$(basename core/*-
 dir_of() { if [ -d "$ROOT/characters/$1" ]; then echo "$ROOT/characters/$1"; else echo "$ROOT"; fi; }
 about() { case $1 in doom) echo "Doctor Doom: emerald, jade and dark iron";; stark) echo "Tony Stark: hot-rod red, gold and arc blue, with J.A.R.V.I.S.";; thor) echo "Thor: lightning blue, silver and storm grey";; rogers) echo "Steve Rogers: brick red, cream and navy";; esac; }
 
+# the menus in the character's colors
+paint() {
+  local a=cyan b=brightcyan
+  case ${1:-} in doom) a=green b=brightgreen;; stark) a=red b=yellow;; rogers) a=blue b=brightred;; esac
+  export NEWT_COLORS="root=$a,black window=white,black border=$a,black title=$b,black shadow=black,black textbox=white,black button=black,$a actbutton=black,$b compactbutton=white,black checkbox=white,black actcheckbox=black,$b listbox=white,black actlistbox=black,$a actsellistbox=black,$b sellistbox=$b,black"
+}
 char=; mode=menu; only=; skip=; remove=0
 while [ $# -gt 0 ]; do case $1 in
   --yes|-y|--all) mode=yes;; --menu) mode=menu;;
@@ -35,7 +41,7 @@ while [ $# -gt 0 ]; do case $1 in
   *) if echo "$CHARS" | grep -qx -- "$1"; then char=$1; else echo "unknown option: $1 (try --help)"; exit 1; fi;; esac; shift; done
 [ "$remove" = 0 ] || { kit remove; exit $?; }
 
-active=$(kit active)
+active=$(kit active); paint "$active"
 [ "$(echo "$CHARS" | wc -l)" = 1 ] && char=$CHARS
 tty=0; [ -t 0 ] && [ -t 1 ] && tty=1
 
@@ -53,7 +59,7 @@ if [ -z "$char" ]; then
   fi
   [ "$char" != remove ] || { kit remove; exit $?; }
 fi
-T=${char^}; KIT=$(dir_of "$char")
+paint "$char"; T=${char^}; KIT=$(dir_of "$char")
 
 # --- 2. what this machine has, and what to install of it ---
 found=$(kit_found); print_detected "$found"
@@ -98,6 +104,8 @@ step() { echo; echo "════ $* ════"; }
 # --- 3. everything of the last character goes away, then this one goes on ---
 step "Clean start"
 SH="$HOME/.local/share/character-kit"; mkdir -p "$SH" "$HOME/.local/bin"
+# from here on settings are written to a private copy, and sent as one change at the end (the reason is in kit.py)
+p=$(kit stage); if [ -n "$p" ]; then export DCONF_PROFILE=$p; trap 'python3 "$ROOT/kit.py" commit; python3 "$ROOT/kit.py" unstage' EXIT; fi      # stopped halfway: what is done still goes on
 # any other kit that keeps its notes here has to go first; its own saved copy knows how
 other=$(python3 "$SH/kit.py" active 2>/dev/null || true)
 if [ -n "$other" ] && ! has_line "$CHARS" "$other"; then
@@ -118,13 +126,13 @@ if any icons cursor; then step "Icons and mouse cursor"; bash icons-cursor/apply
 if any sounds wallpapers effects; then
   step "Sounds, wallpapers, window motion"
   if want sounds; then bash desktop/apply-sounds.sh || echo "  sounds skipped"; fi
-  # if no wallpaper can be downloaded, the generated one that slowly breathes instead
-  if want wallpapers; then bash desktop/apply-wallpapers.sh || bash desktop/apply-wallpaper-anim.sh || echo "  wallpaper step skipped"; fi
+  if want wallpapers; then bash desktop/apply-wallpapers.sh || echo "  the character's own wallpaper stays"; fi
   if want effects; then bash desktop/apply-windows.sh || echo "  window effects skipped"; fi
 fi
 if want appfiles; then step "Telegram / Obsidian theme files"; bash apps/apply-apps.sh || true; fi
 if want gdm; then step "Login screen (asks for your password)"; sudo bash gdm/apply-gdm.sh || echo "  login screen not changed"; fi
 kit finish "$char" "$KIT_PARTS"
+if [ -n "$p" ]; then echo; echo "The new look, all at once:"; kit commit; kit unstage; trap - EXIT; unset DCONF_PROFILE; sleep 2; fi
 
 step "Check"; bash "$char-audit.sh"; kit status | grep -A20 leftovers
 echo; echo "Log out and back in once so the top bar, dock, cursor, window effects and login screen all switch over."

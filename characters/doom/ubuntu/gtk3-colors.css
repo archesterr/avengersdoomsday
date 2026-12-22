@@ -1,0 +1,9 @@
+/* GTK 3 apps on systems without Yaru */
+@define-color theme_bg_color #0a130e; @define-color theme_fg_color #bce1cb; @define-color theme_base_color #09120d; @define-color theme_text_color #bce1cb; @define-color theme_selected_bg_color #6fcf97; @define-color theme_selected_fg_color #09120d; @define-color borders #111d16;
+window, .background, dialog { background-color: #0a130e; color: #bce1cb; }
+headerbar, .titlebar { background: #111d16; color: #bce1cb; border-color: #09120d; box-shadow: none; }
+.view, textview text, treeview.view, iconview { background-color: #09120d; color: #bce1cb; }
+selection, .view:selected, row:selected, menuitem:hover, treeview.view:selected { background-color: #6fcf97; color: #09120d; }
+entry, button, menu, .menu, popover, notebook > header { background-image: none; background-color: #09120d; color: #bce1cb; border-color: #111d16; }
+button:hover { background-color: #111d16; } button.suggested-action, switch:checked, check:checked, radio:checked, progressbar progress, scale highlight { background-image: none; background-color: #6fcf97; color: #09120d; border-color: #6fcf97; }
+entry:focus { border-color: #6fcf97; box-shadow: none; } link, button.link { color: #6fcf97; }

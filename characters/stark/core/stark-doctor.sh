@@ -21,7 +21,7 @@ t "bash: Stark in ~/.bashrc"          "grep -q stark/stark.bash $HOME/.bashrc"  
 if command -v fish >/dev/null; then
   t "fish: Stark in conf.d"           "[ -f \${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/stark.fish ]" "./apply-everything.sh stark --only fish"
 fi
-t "chafa (for the portrait)"         "command -v chafa"                                  "sudo apt install -y chafa"
+t "chafa (for the portrait)"         "command -v chafa"                                  "$(how chafa)"
 t "portrait picture"                 "[ -f $STARK/stark-portrait.png ]"                    "jarvis wallpaper fetch && jarvis portrait   (or put your own at $STARK/stark-portrait.png)"
 t "stark not turned off"              "[ ! -f \${XDG_CONFIG_HOME:-$HOME/.config}/stark/off ]" "jarvis on"
 
@@ -33,14 +33,8 @@ t "no other cursor forced by the environment" "[ -z \"\${XCURSOR_THEME:-}\" ] ||
 t "GTK settings.ini agree"           "! grep -hs '^gtk-cursor-theme-name=' ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini | grep -qv Stark-Cursor" "./apply-everything.sh stark"
 echo "  session: ${XDG_SESSION_TYPE:-unknown}. Some apps only pick up a new cursor after you log out and back in."
 
-echo "━━ WINDOW EFFECTS ━━"
-BMW=burn-my-windows@schneegans.github.com
-t "Burn My Windows installed"        "[ -d $HOME/.local/share/gnome-shell/extensions/$BMW ] || [ -d /usr/share/gnome-shell/extensions/$BMW ]" "bash desktop/apply-windows.sh   (needs internet)"
-t "enabled in your settings"         "gsettings get org.gnome.shell enabled-extensions | grep -q $BMW" "gnome-extensions enable $BMW"
-t "running in this session"          "gnome-extensions info $BMW 2>/dev/null | grep -qiE 'state: *(active|enabled)'" "log out and back in once (Wayland only loads new extensions at login)"
-t "user extensions allowed"          "[ \"\$(gsettings get org.gnome.shell disable-user-extensions)\" = false ]" "gsettings set org.gnome.shell disable-user-extensions false"
-t "animations on"                    "[ \"\$(gsettings get org.gnome.desktop.interface enable-animations)\" = true ]" "gsettings set org.gnome.desktop.interface enable-animations true"
-t "Stark effect profile"             "[ -f \${XDG_CONFIG_HOME:-$HOME/.config}/burn-my-windows/profiles/stark.conf ]" "bash desktop/apply-windows.sh"
+echo "━━ WINDOW MOTION ━━"
+motion_doctor "./apply-everything.sh stark"
 
 echo "━━ WALLPAPER ━━"
 t "wallpapers downloaded"            "[ -n \"\$(ls -A $STARK/wallpapers 2>/dev/null)\" ]" "jarvis wallpaper fetch"

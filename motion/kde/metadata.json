@@ -1,0 +1,8 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Name": "Character Motion", "Description": "Windows open and close through your character's own effect", "Icon": "preferences-system-windows-effect-fade",
+    "Category": "Window Open/Close Animation", "Authors": [{"Name": "archesterr"}], "Id": "@ID@", "License": "GPLv3", "Version": "1.0", "EnabledByDefault": false, "ServiceTypes": ["KWin/Effect"]
+  },
+  "X-KDE-Ordering": "60", "X-KDE-PluginKeyword": "@ID@", "X-KWin-Exclusive-Category": "toplevel-open-close-animation", "X-Plasma-API": "javascript", "X-Plasma-MainScript": "code/main.js"
+}

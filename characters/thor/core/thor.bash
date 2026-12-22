@@ -54,6 +54,7 @@ if [[ ${THOR_PROMPT:-1} != 0 && $PS1 == *'\u@\h'* ]]; then
   PS1='\[\033[38;2;76;124;195m\]╭─\[\033[1;38;2;64;157;238m\]↯ \u\[\033[0;38;2;79;96;135m\] in \[\033[38;2;157;189;226m\]\w$(_thor_git)\n\[\033[38;2;76;124;195m\]╰─\[\033[38;2;64;157;238m\]❯\[\033[0m\] '
 fi
 [[ -z $(trap -p EXIT) ]] && trap '_thor_on && [[ -t 1 ]] && thor farewell' EXIT      # closing motion; never replaces a trap of yours
+[ -r ~/.local/share/thor/completion/thor.bash ] && . ~/.local/share/thor/completion/thor.bash              # Tab completion
 bind 'set colored-stats on' 2>/dev/null; bind 'set colored-completion-prefix on' 2>/dev/null
 
 [[ ${THOR_BANNER:-1} != 0 && -t 1 ]] && thor banner

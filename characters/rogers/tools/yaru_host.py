@@ -1,6 +1,6 @@
 """Finds the Yaru pieces of THIS Ubuntu (22.04 ... 26.04), so a kit is built from what is really installed,
 not from a snapshot of one Ubuntu release."""
-import colorsys, subprocess, tempfile
+import re, colorsys, subprocess, tempfile
 from pathlib import Path
 
 THEMES = Path("/usr/share/themes")
@@ -47,6 +47,17 @@ def extract_gresource(src, dst):
         rel = p.replace("/org/gnome/shell/theme/", "")
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         (dst / rel).write_bytes(subprocess.run(["gresource", "extract", src, p], capture_output=True, check=True).stdout)
+
+
+def unpack_gtk(src, dst):
+    """A GTK folder of Yaru as plain files (it comes packed in gtk.gresource), so its colors can be changed."""
+    pack = src / "gtk.gresource"
+    if not pack.is_file(): return src
+    for p in subprocess.run(["gresource", "list", str(pack)], capture_output=True, text=True, check=True).stdout.split():
+        base, rel = re.match(r"(/com/ubuntu/themes/[^/]+/[^/]+/)(.+)", p).groups(); f = dst / rel; f.parent.mkdir(parents=True, exist_ok=True)
+        data = subprocess.run(["gresource", "extract", str(pack), p], capture_output=True, check=True).stdout
+        f.write_bytes(data.replace(f"resource://{base}".encode(), b"") if f.suffix == ".css" else data)
+    return dst
 
 
 def describe():

@@ -35,12 +35,18 @@ function __doom_postexec --on-event fish_postexec
     set -l rc $status
     __doom_on; and isatty stdout; or return
     if test $rc -ge 2; and not contains $rc 127 130 141 148
-        doom react fail $rc
+        doom react fail $rc (math -s0 $CMD_DURATION / 1000) $argv[1]
     else if test $rc -eq 0; and test "$CMD_DURATION" -ge 15000
-        doom react done (math -s0 $CMD_DURATION / 1000)
+        doom react done (math -s0 $CMD_DURATION / 1000) $argv[1]
+    else if test $rc -ne 0; and test $rc -ne 130; and test "$CMD_DURATION" -ge 60000
+        doom react fail $rc (math -s0 $CMD_DURATION / 1000) $argv[1]
     end
 end
+
+test -r ~/.local/share/doom/completion/doom.fish; and source ~/.local/share/doom/completion/doom.fish      # Tab completion
 
 # the banner replaces fish's greeting
 set -g fish_greeting
 test "$DOOM_BANNER" != 0; and isatty stdout; and doom banner
+# closing motion
+function __doom_bye --on-event fish_exit; __doom_on; and isatty stdout; and doom farewell; end

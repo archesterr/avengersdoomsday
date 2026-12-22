@@ -5,7 +5,7 @@ case $- in *i*) ;; *) return 0 ;; esac
 _ROGERS_OFF_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/rogers/off
 _rogers_on() { [[ -z ${ROGERS_OFF:-} && ! -e $_ROGERS_OFF_FILE ]]; }
 
-# unknown command: Rogers' line, then Ubuntu's own handler (apt suggestions)
+# unknown command: Rogers's line, then Ubuntu's own handler (apt suggestions)
 if declare -F command_not_found_handle >/dev/null && ! declare -F _rogers_orig_cnf >/dev/null; then
   eval "_rogers_orig_cnf()$(declare -f command_not_found_handle | tail -n +2)"
 fi
@@ -54,6 +54,7 @@ if [[ ${ROGERS_PROMPT:-1} != 0 && $PS1 == *'\u@\h'* ]]; then
   PS1='\[\033[38;2;76;120;195m\]╭─\[\033[1;38;2;226;76;89m\]★ \u\[\033[0;38;2;62;92;152m\] in \[\033[38;2;220;201;163m\]\w$(_rogers_git)\n\[\033[38;2;76;120;195m\]╰─\[\033[38;2;226;76;89m\]❯\[\033[0m\] '
 fi
 [[ -z $(trap -p EXIT) ]] && trap '_rogers_on && [[ -t 1 ]] && rogers farewell' EXIT      # closing motion; never replaces a trap of yours
+[ -r ~/.local/share/rogers/completion/rogers.bash ] && . ~/.local/share/rogers/completion/rogers.bash              # Tab completion
 bind 'set colored-stats on' 2>/dev/null; bind 'set colored-completion-prefix on' 2>/dev/null
 
 [[ ${ROGERS_BANNER:-1} != 0 && -t 1 ]] && rogers banner

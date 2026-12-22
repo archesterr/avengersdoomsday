@@ -52,7 +52,7 @@ def theme(out):
         raise SystemExit("Yaru theme not found (is this Ubuntu desktop?)")
     for v in ("gtk-3.0", "gtk-4.0", "gtk-2.0"):
         if (ydir / v).is_dir():
-            B.recolor_tree(ydir / v, out / v)
+            B.recolor_tree(H.unpack_gtk(ydir / v, out / f".{v}"), out / v); shutil.rmtree(out / f".{v}", ignore_errors=True)
     shell_tree(ydir, out / "gnome-shell")
     css = out / "gnome-shell" / "gnome-shell.css"
     css.write_text(css.read_text().replace("resource:///org/gnome/shell/theme/", "") + B.SHELL_OVERRIDES)

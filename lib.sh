@@ -28,8 +28,8 @@ gsettings() { if gnome_ok; then command gsettings "$@"; else command gsettings "
 has_line() { case $'\n'"$1"$'\n' in *$'\n'"$2"$'\n'*) return 0;; esac; return 1; }
 has_key() { has_line "$(command gsettings list-keys "$1" 2>/dev/null)" "$2"; }
 has_schema() { has_line "$(command gsettings list-schemas 2>/dev/null)" "$1"; }
-BMW='burn-my-windows@schneegans.github.com'
-motion_on() { case $(gnome-extensions info "$BMW" 2>/dev/null) in *"State: ACTIVE"*|*"State: ENABLED"*) return 0;; esac; return 1; }
+MOTION='character-motion@archesterr.github.io'
+motion_on() { case $(gnome-extensions info "$MOTION" 2>/dev/null) in *"State: ACTIVE"*|*"State: ENABLED"*) return 0;; esac; return 1; }
 # how to install a package here, whatever the distribution: how chafa
 how() {
   local p=$1
@@ -43,13 +43,13 @@ how() {
 # id | group | what it does | offered only when this is true on your machine
 KIT_COMPONENTS='
 wallpaper|Desktop|Wallpaper + lock screen|gnome || on kde xfce cinnamon mate
-wallpapers|Desktop|Random wallpapers fitted to your monitors (downloads ~10)|gnome || on kde xfce cinnamon mate
+wallpapers|Desktop|Wallpapers fitted to your monitors, no repeats (downloads ~15)|gnome || on kde xfce cinnamon mate
 avatar|Desktop|Profile picture|gnome
 desktop|Desktop|Window theme, menus, dark mode (GNOME: top bar too)|gnome || on kde || { ! on gnome && has gsettings; }
 icons|Desktop|Icons|gnome || on kde || { ! on gnome && has gsettings; }
 cursor|Desktop|Mouse cursor|gnome || on kde || { ! on gnome && has gsettings; }
 sounds|Desktop|Sound theme|gnome || on xfce cinnamon mate
-effects|Desktop|Motion: windows open and close with an effect|gnome || on kde
+effects|Desktop|Windows open and close with their own effect|gnome || on kde
 dock|Desktop|Dock colors|gnome && has_schema org.gnome.shell.extensions.dash-to-dock
 gdm|Desktop|Login screen (asks for your password)|gnome && update-alternatives --query gdm-theme.gresource
 terminal|Terminal|GNOME Terminal / Ptyxis colors|has gnome-terminal || has ptyxis
@@ -59,10 +59,10 @@ foot|Terminal|foot colors|has foot
 ghostty|Terminal|Ghostty colors|has ghostty
 konsole|Terminal|Konsole colors|has konsole
 xfceterm|Terminal|Xfce Terminal colors|has xfce4-terminal
-bash|Terminal|bash: banner, command, reactions, motion, colors, prompt|has bash
-zsh|Terminal|zsh: banner, command, reactions, motion, colors|has zsh
-fish|Terminal|fish: banner, command, reactions, motion, colors|has fish
-ksh|Terminal|ksh / mksh: banner, command, motion, colors|has ksh || has mksh
+bash|Terminal|bash: command, completion, banner, reactions, prompt|has bash
+zsh|Terminal|zsh: command, completion, banner, reactions, colors|has zsh
+fish|Terminal|fish: command, completion, banner, reactions, colors|has fish
+ksh|Terminal|ksh / mksh: command, banner, colors|has ksh || has mksh
 nushell|Terminal|Nushell: banner, command, colors|has nu
 p10k|Terminal|Powerlevel10k prompt colors|has zsh && [ -f "$HOME/.p10k.zsh" ]
 tmux|Terminal|tmux status bar|has tmux
@@ -114,9 +114,10 @@ motion_doctor() {   # $1: how to install it again
   gnome || { echo "  window motion needs GNOME 42+ or KDE Plasma. Opening and closing motion inside the terminal works everywhere."; return; }
   local K="$HOME/.local/share/character-kit/kit.py"
   t "effects installed, and made for this GNOME"  "python3 '$K' effects-fit" "$1"
-  t "not on GNOME's disabled list"     "! gsettings get org.gnome.shell disabled-extensions | grep -q $BMW" "python3 $K ext-on $BMW"
-  t "switched on in your settings"     "gsettings get org.gnome.shell enabled-extensions | grep -q $BMW"    "python3 $K ext-on $BMW"
+  t "not on GNOME's disabled list"     "! gsettings get org.gnome.shell disabled-extensions | grep -q $MOTION" "python3 $K ext-on $MOTION"
+  t "switched on in your settings"     "gsettings get org.gnome.shell enabled-extensions | grep -q $MOTION"    "python3 $K ext-on $MOTION"
   t "extensions are allowed at all"    "! gsettings get org.gnome.shell disable-user-extensions | grep -q true" "gsettings set org.gnome.shell disable-user-extensions false"
-  t "a character's effect is chosen"   "ls '${XDG_CONFIG_HOME:-$HOME/.config}/burn-my-windows/profiles' | grep -qE '^(doom|stark|thor|rogers)[.]conf'" "$1"
+  t "the character's effect is there"   "[ -s '$HOME/.local/share/gnome-shell/extensions/$MOTION/effect.frag' ]" "$1"
+  t "animations are not reduced"       "gsettings get org.gnome.desktop.interface enable-animations | grep -q true" "gsettings set org.gnome.desktop.interface enable-animations true"
   t "running in this session"          "motion_on" "log out and back in once (GNOME loads new extensions only at login)"
 }

@@ -7,7 +7,8 @@ cd "$(dirname "$0")"
 
 DEST="$HOME/.local/share/doom"
 mkdir -p "$DEST"
-cp -f doom-wallpaper-3840x1080.jpg doom-avatar.png "$DEST/"
+cp -f doom-wallpaper-3840x1080.jpg doom-avatar.png ../desktop/wallpapers.txt "$DEST/"; cp -f "$KIT_ROOT/common/wallpaper.py" "$DEST/doom-wallpaper"
+[ "$("$DEST/doom-wallpaper" shape)" = wide ] || cp -f doom-wallpaper-single.jpg "$DEST/doom-wallpaper-3840x1080.jpg"      # one screen
 # Your own art (see art/README.md) replaces the generated defaults
 ART="$(cd .. && pwd)/art"
 for pair in wallpaper:doom-wallpaper-3840x1080.jpg avatar:doom-avatar.png portrait:doom-portrait.png; do
@@ -17,11 +18,11 @@ done
 chmod 644 "$DEST"/doom-*
 WALL="file://$DEST/doom-wallpaper-3840x1080.jpg"
 
-# --- Palette: emerald sorcery, jade, dark iron and steel only ---
+# --- Palette: emerald and iron; red and yellow stay red and yellow, so errors and diffs can be read ---
 BG='#070c09'; FG='#b8c9bc'; GLOW='#4ee08f'
 PALETTE=(
-  '#070c09' '#2f6b48' '#3f8a5c' '#5fa37a' '#3d6359' '#4f6b5f' '#4f8a7a' '#a8bcae'
-  '#2a3a30' '#4ee08f' '#6fcf97' '#9fe0b8' '#5f8a80' '#74968a' '#7fc4ad' '#bce1cb'
+  '#101a15' '#c4564c' '#3f9a68' '#c2a75a' '#4a7f8c' '#8672a8' '#4f9a8a' '#a8bcae'
+  '#3a5045' '#e2685c' '#6fcf97' '#dcc47a' '#74aebd' '#a995cc' '#7fc4ad' '#d4ecdd'
 )
 
 if want wallpaper; then
@@ -32,20 +33,13 @@ gsettings set org.gnome.desktop.background picture-uri-dark "$WALL"
 gsettings set org.gnome.desktop.background picture-options 'spanned'
 gsettings set org.gnome.desktop.screensaver picture-uri "$WALL"
 gsettings set org.gnome.desktop.screensaver picture-options 'spanned' 2>/dev/null || true
+python3 "$KIT_ROOT"/kit.py look wallpaper "${WALL#file://}"
 fi
 
 if want desktop; then
 echo "> Dark mode + emerald system theme"
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface accent-color 'green' 2>/dev/null || true  # GNOME 47+ only
-for accent in viridian prussiangreen sage olive; do   # first emerald-ish Yaru variant that exists
-  if [ -d "/usr/share/themes/Yaru-$accent-dark" ]; then
-    gsettings set org.gnome.desktop.interface gtk-theme "Yaru-$accent-dark"
-    [ -d "/usr/share/icons/Yaru-$accent" ] && gsettings set org.gnome.desktop.interface icon-theme "Yaru-$accent"
-    echo "  using Yaru-$accent-dark"
-    break
-  fi
-done
 fi
 
 if want avatar; then
@@ -71,6 +65,7 @@ if command -v gnome-terminal >/dev/null; then
     gsettings set "$P" cursor-colors-set true
     gsettings set "$P" cursor-background-color "$GLOW"
     gsettings set "$P" cursor-foreground-color "$BG"
+    gsettings set "$P" cursor-shape ibeam; gsettings set "$P" cursor-blink-mode on      # a slim line in the character's color, not a block
     gsettings set "$P" highlight-colors-set true
     gsettings set "$P" highlight-background-color '#3f8a5c'
     gsettings set "$P" highlight-foreground-color "$BG"
@@ -89,10 +84,13 @@ if command -v ptyxis >/dev/null; then
     done
   } > "$PDIR/doom.palette"
   UUID=$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'")
+  gsettings set org.gnome.Ptyxis cursor-shape ibeam 2>/dev/null || true; gsettings set org.gnome.Ptyxis cursor-blink-mode on 2>/dev/null || true
   gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$UUID/" palette 'doom' \
     || echo "  Palette installed - pick 'Doom' in Ptyxis > Preferences > Profile > Palette"
 fi
 fi
+
+KIT_PARTS=${KIT_PARTS:-$(kit_ids | paste -sd, -)} python3 "$KIT_ROOT"/kit.py terminals doom "$BG" "$FG" "$GLOW" "${PALETTE[*]}"
 
 if want tmux && has tmux; then
 echo "> tmux status bar"

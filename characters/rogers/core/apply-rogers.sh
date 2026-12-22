@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 
 DEST="$HOME/.local/share/rogers"
 mkdir -p "$DEST"
-cp -f rogers-wallpaper-3840x1080.jpg rogers-avatar.png "$DEST/"
-[ "$(python3 ../desktop/rogers-wallpaper shape)" = wide ] || cp -f rogers-wallpaper-single.jpg "$DEST/rogers-wallpaper-3840x1080.jpg"      # one screen
+cp -f rogers-wallpaper-3840x1080.jpg rogers-avatar.png ../desktop/wallpapers.txt "$DEST/"; cp -f "$KIT_ROOT/common/wallpaper.py" "$DEST/rogers-wallpaper"
+[ "$("$DEST/rogers-wallpaper" shape)" = wide ] || cp -f rogers-wallpaper-single.jpg "$DEST/rogers-wallpaper-3840x1080.jpg"      # one screen
 # Your own art (see art/README.md) replaces the generated defaults
 ART="$(cd .. && pwd)/art"
 for pair in wallpaper:rogers-wallpaper-3840x1080.jpg avatar:rogers-avatar.png portrait:rogers-portrait.png; do
@@ -40,14 +40,6 @@ if want desktop; then
 echo "> Dark mode + brick-red system theme"
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 gsettings set org.gnome.desktop.interface accent-color 'red' 2>/dev/null || true  # GNOME 47+ only
-for accent in viridian prussiangreen sage olive; do   # first green-accent Yaru variant that exists
-  if [ -d "/usr/share/themes/Yaru-$accent-dark" ]; then
-    gsettings set org.gnome.desktop.interface gtk-theme "Yaru-$accent-dark"
-    [ -d "/usr/share/icons/Yaru-$accent" ] && gsettings set org.gnome.desktop.interface icon-theme "Yaru-$accent"
-    echo "  using Yaru-$accent-dark"
-    break
-  fi
-done
 fi
 
 if want avatar; then
@@ -73,6 +65,7 @@ if command -v gnome-terminal >/dev/null; then
     gsettings set "$P" cursor-colors-set true
     gsettings set "$P" cursor-background-color "$GLOW"
     gsettings set "$P" cursor-foreground-color "$BG"
+    gsettings set "$P" cursor-shape ibeam; gsettings set "$P" cursor-blink-mode on      # a slim line in the character's color, not a block
     gsettings set "$P" highlight-colors-set true
     gsettings set "$P" highlight-background-color '#b8404a'
     gsettings set "$P" highlight-foreground-color "$BG"
@@ -91,6 +84,7 @@ if command -v ptyxis >/dev/null; then
     done
   } > "$PDIR/rogers.palette"
   UUID=$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'")
+  gsettings set org.gnome.Ptyxis cursor-shape ibeam 2>/dev/null || true; gsettings set org.gnome.Ptyxis cursor-blink-mode on 2>/dev/null || true
   gsettings set "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$UUID/" palette 'rogers' \
     || echo "  Palette installed - pick 'Rogers' in Ptyxis > Preferences > Profile > Palette"
 fi

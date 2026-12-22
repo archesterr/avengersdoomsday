@@ -28,7 +28,7 @@ If a character was installed by the older, separate repos, their notes are used 
 ```
 gsettings set org.gnome.shell.extensions.user-theme name ''
 gsettings reset org.gnome.desktop.interface gtk-theme
-gnome-extensions disable burn-my-windows@schneegans.github.com
+gnome-extensions disable character-motion@archesterr.github.io
 ```
 
 **Login screen black or looping**: Ctrl+Alt+F3, log in, then:

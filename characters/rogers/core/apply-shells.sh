@@ -9,7 +9,9 @@ ROGERS="$HOME/.local/share/rogers"; CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 mkdir -p "$ROGERS" "$HOME/.local/bin"
 
 # the command itself: one program for every shell (also usable from ksh, dash, nushell ... via ~/.local/bin)
-cp -f rogers rogers-env.sh rogers.bash rogers.zsh rogers.ksh rogers-doctor.sh "$ROGERS/"; chmod +x "$ROGERS/rogers" "$ROGERS/rogers-doctor.sh"
+cp -f rogers-env.sh rogers.bash rogers.zsh rogers.ksh rogers-doctor.sh persona.py "$KIT_ROOT/common/toolkit.py" "$ROGERS/"; cp -f "$KIT_ROOT/common/launcher" "$ROGERS/rogers"
+chmod +x "$ROGERS/rogers" "$ROGERS/rogers-doctor.sh"; mkdir -p "$ROGERS/completion"
+for x in bash zsh fish; do f=rogers.$x; [ $x != zsh ] || f=_rogers; "$ROGERS/rogers" completions $x > "$ROGERS/completion/$f"; done
 link() {   # a program of your own with the same name in ~/.local/bin is left alone
   local l="$HOME/.local/bin/$1"
   if [ -e "$l" ] && [ "$(readlink "$l")" != "$ROGERS/rogers" ]; then echo "  ! ~/.local/bin/$1 is yours - kept, not replaced"; else ln -sf "$ROGERS/rogers" "$l"; fi
@@ -18,7 +20,7 @@ link "rogers"
 link "steve"
 mkdir -p "$CFG/fastfetch"; cp -f fastfetch/rogers-logo.txt "$CFG/fastfetch/"   # the crest shown when there's no portrait
 has chafa || echo "  for the portrait next to the banner: $(how chafa)"
-echo "  ✓ rogers and steve commands: $HOME/.local/bin/rogers"
+echo "  ✓ rogers and steve: $HOME/.local/bin/rogers"
 
 # edit an rc file safely: $1 file, $2 checker (bash -n / zsh -n / fish -n), then the edit runs as "$@"
 safe_edit() {
@@ -67,4 +69,4 @@ if want nushell && has nu; then
   D="$HOME/.local/share/nushell/vendor/autoload"; mkdir -p "$D"; cp -f rogers.nu "$D/rogers.nu"; echo "  ✓ nushell  ($D/rogers.nu)"
 fi
 
-echo "  Open a new terminal. Try: rogers flag · rogers ricochet · rogers jump · rogers ice · rogers say Hello"
+echo "  Open a new terminal and type rogers. Tab completes; rogers help outposts explains one command."

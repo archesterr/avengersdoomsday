@@ -1,8 +1,7 @@
-"""Build Stark's GTK/Shell theme, icons, cursor and GDM resource from Ubuntu's Yaru, with stark_colors.yaru_remap.
-Usage: build_stark_assets.py theme|icons|cursor|gdm OUT"""
+"""Build Stark's GTK/Shell theme and login theme from Ubuntu's Yaru, with stark_colors.yaru_remap.
+Usage: build_stark_assets.py theme|gdm OUT"""
 import re, shutil, subprocess, sys
 from functools import lru_cache
-from multiprocessing import Pool
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import theme_engine as B
@@ -46,61 +45,13 @@ def theme(out):
         raise SystemExit("Yaru theme not found (is this Ubuntu desktop?)")
     B.remap = host_remap(orange)
     for v in ("gtk-3.0", "gtk-4.0", "gtk-2.0"):
-        if (ydir / v).is_dir(): B.recolor_tree(ydir / v, out / v)
+        if (ydir / v).is_dir(): B.recolor_tree(H.unpack_gtk(ydir / v, out / f".{v}"), out / v); shutil.rmtree(out / f".{v}", ignore_errors=True)
     shell_tree(ydir, out / "gnome-shell")
     css = out / "gnome-shell" / "gnome-shell.css"
     css.write_text(css.read_text().replace("resource:///org/gnome/shell/theme/", "") + B.SHELL_OVERRIDES)
     (out / "index.theme").write_text("[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Stark\nComment=Hot-rod red, gold and gunmetal (based on Yaru)\n"
                                      "Encoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=Stark\nIconTheme=Stark-Icons\nCursorTheme=Stark-Cursor\n")
     print("theme built from", ydir.name)
-
-
-ATTR = re.compile(r'((?:fill|stroke|stop-color|flood-color|lighting-color)=")(' + "|".join(B.NAMED) + r')(")')
-
-
-def _job(p):
-    p = Path(p)
-    if p.suffix == ".svg":
-        t = ATTR.sub(lambda m: m.group(1) + B.NAMED[m.group(2)] + m.group(3), p.read_text()); p.write_text(B.recolor_text(t))
-    else:
-        B.recolor_png(p)
-
-
-def icons(out):
-    out = Path(out); shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
-    for s in ("/usr/share/icons/Yaru", "/usr/share/icons/Yaru-viridian"):
-        subprocess.run(["cp", "-a", "--remove-destination", f"{s}/.", str(out)], check=True)
-    shutil.rmtree(out / "cursors", ignore_errors=True)
-    for n in ("icon-theme.cache", "index.theme"): (out / n).unlink(missing_ok=True)
-    files = [str(f) for f in out.rglob("*") if f.is_file() and not f.is_symlink() and f.suffix in (".svg", ".png") and "symbolic" not in f.name]
-    with Pool(2) as pool: pool.map(_job, files, chunksize=40)
-    idx = Path("/usr/share/icons/Yaru/index.theme").read_text().replace("Name=Yaru", "Name=Stark-Icons") \
-        .replace("A desktop adaptation of the Ubuntu mobile icons.", "Hot-rod red and gold (based on Yaru)")
-    (out / "index.theme").write_text(idx)
-    print(len(files), "icons;", sum(1 for f in out.rglob("*") if f.is_symlink() and not f.exists()), "broken links")
-
-
-def cursor(out):
-    import numpy as np, xcur
-    out = Path(out); shutil.rmtree(out, ignore_errors=True); (out / "cursors").mkdir(parents=True)
-    GOLDV = np.array([240, 188, 70], float); LO = np.array([110, 10, 18], float); HI = np.array([200, 26, 38], float)
-    def rec(px, w, h):
-        a = np.frombuffer(px, np.uint8).reshape(h, w, 4).astype(float); al = a[..., 3:4]
-        rgb = np.where(al > 0, a[..., 2::-1] * 255 / np.maximum(al, 1), 0)
-        lum = rgb.mean(-1, keepdims=True) / 255
-        t = np.clip((lum - 0.35) / 0.40, 0, 1)                         # 0 = fill (red armor), 1 = outline (gold trim)
-        o = (LO + (HI - LO) * np.clip(lum / 0.35, 0, 1)) * (1 - t) + GOLDV * t
-        pre = o * al / 255
-        return np.concatenate([pre[..., ::-1], al], -1).round().clip(0, 255).astype(np.uint8).tobytes()
-    n = 0
-    for f in Path("/usr/share/icons/Yaru/cursors").iterdir():
-        if f.read_bytes()[:4] != b"Xcur": continue
-        imgs = xcur.read(f)
-        for im in imgs: im["px"] = rec(im["px"], im["w"], im["h"])
-        xcur.write(out / "cursors" / f.name, imgs); n += 1
-    (out / "index.theme").write_text("[Icon Theme]\nName=Stark-Cursor\nComment=Red armor with gold trim (based on Yaru cursors)\n")
-    (out / "cursor.theme").write_text("[Icon Theme]\nName=Stark-Cursor\nInherits=Yaru\n")
-    print(n, "cursors")
 
 
 def gdm(out, login_jpg):
@@ -133,4 +84,4 @@ def gdm(out, login_jpg):
 
 
 if __name__ == "__main__":
-    {"theme": theme, "icons": icons, "cursor": cursor, "gdm": lambda o: gdm(o, sys.argv[3])}[sys.argv[1]](sys.argv[2])
+    {"theme": theme, "gdm": lambda o: gdm(o, sys.argv[3])}[sys.argv[1]](sys.argv[2])

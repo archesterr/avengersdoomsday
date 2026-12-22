@@ -1,8 +1,8 @@
 # Stark for fish. Installed as ~/.config/fish/conf.d/stark.fish
-# Off: `jarvis off` (reactions) / `jarvis anim off` (opening animation) / set -U STARK_BANNER 0 (no banner).
+# Off: `stark off` (reactions) / `stark anim off` (opening animation) / set -U STARK_BANNER 0 (no banner).
 status is-interactive; or exit
-function stark; test -x ~/.local/share/stark/stark; or return 0; ~/.local/share/stark/stark $argv; end
 function jarvis; test -x ~/.local/share/stark/stark; or return 0; ~/.local/share/stark/stark $argv; end
+function stark; test -x ~/.local/share/stark/stark; or return 0; ~/.local/share/stark/stark $argv; end
 function __stark_on; test -z "$STARK_OFF"; and not test -e (set -q XDG_CONFIG_HOME; and echo $XDG_CONFIG_HOME; or echo ~/.config)/stark/off; end
 
 # colors: ls, grep, man/less, fzf, sudo, and fish's own syntax colors (this session only, your saved ones stay)
@@ -44,6 +44,10 @@ function __stark_postexec --on-event fish_postexec
     end
 end
 
+test -r ~/.local/share/stark/completion/stark.fish; and source ~/.local/share/stark/completion/stark.fish      # Tab completion
+
 # the banner replaces fish's greeting
 set -g fish_greeting
 test "$STARK_BANNER" != 0; and isatty stdout; and stark banner
+# closing motion
+function __stark_bye --on-event fish_exit; __stark_on; and isatty stdout; and stark farewell; end

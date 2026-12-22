@@ -1,7 +1,8 @@
 # Stark for zsh. ~/.zshrc sources this at the very top (above Powerlevel10k's instant prompt).
-# Off: `jarvis off` (reactions) / `jarvis anim off` (opening animation) / STARK_BANNER=0 (no banner).
+# Off: `stark off` (reactions) / `stark anim off` (opening animation) / STARK_BANNER=0 (no banner).
 [[ -o interactive ]] || return 0
 source ~/.local/share/stark/stark-env.sh
+fpath=(~/.local/share/stark/completion $fpath)               # Tab completion: your own compinit finds it, or the first prompt hooks it in
 zmodload zsh/datetime 2>/dev/null
 typeset -g _STARK_OFF_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/stark/off
 _stark_on() { [[ -z $STARK_OFF && ! -e $_STARK_OFF_FILE ]] }
@@ -30,11 +31,16 @@ _stark_precmd() {
     elif (( rc != 0 && rc != 130 && dt >= 60 )); then stark react fail $rc $dt "$_stark_cmd"; fi
   fi
   _stark_ran=
+  (( $+functions[compdef] )) || { autoload -Uz compinit; compinit -i -d ~/.local/share/stark/completion/.zcompdump; }      # you never set up completion: do it once here
+  (( ! $+_comps[stark] )) && { autoload -Uz _stark; compdef _stark jarvis stark; }
   return $rc
 }
 autoload -Uz add-zsh-hook
 add-zsh-hook -d preexec _stark_preexec 2>/dev/null; add-zsh-hook preexec _stark_preexec
 precmd_functions=(_stark_precmd ${precmd_functions:#_stark_precmd})
+
+_stark_bye() { _stark_on && [[ -t 1 ]] && stark farewell }      # closing motion
+add-zsh-hook zshexit _stark_bye
 
 # colors: completion lists, zsh-syntax-highlighting, autosuggestions
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}

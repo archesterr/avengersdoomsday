@@ -22,7 +22,7 @@ set -g fish_color_host dc2635; set -g fish_color_search_match --background=88111
 set -g fish_pager_color_prefix e24c59; set -g fish_pager_color_completion d6cfbf; set -g fish_pager_color_description 5778bb
 set -g fish_color_status e45a65
 
-# unknown command: Rogers' line, then fish's / Ubuntu's own handler
+# unknown command: Rogers's line, then fish's / Ubuntu's own handler
 functions -q __rogers_orig_cnf; or functions -q fish_command_not_found; and functions -c fish_command_not_found __rogers_orig_cnf
 function fish_command_not_found
     __rogers_on; and isatty stderr; and rogers react notfound $argv[1]
@@ -43,6 +43,8 @@ function __rogers_postexec --on-event fish_postexec
         rogers react fail $rc (math -s0 $CMD_DURATION / 1000) $argv[1]
     end
 end
+
+test -r ~/.local/share/rogers/completion/rogers.fish; and source ~/.local/share/rogers/completion/rogers.fish      # Tab completion
 
 # the banner replaces fish's greeting
 set -g fish_greeting

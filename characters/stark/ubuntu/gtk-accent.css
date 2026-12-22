@@ -1,0 +1,7 @@
+
+/* the same title bar and accent as the newer GNOME apps */
+headerbar, .titlebar { background-image: none; background-color: #881119; }
+headerbar:backdrop, .titlebar:backdrop { background-color: shade(#881119, .8); }
+link, button.link, button.link > label { color: #f0bf4e; }
+progressbar progress, progressbar > trough > progress, scale highlight, scale > trough > highlight, levelbar block.filled, levelbar > trough > block.filled { background-image: none; background-color: #f0bf4e; border-color: #f0bf4e; }
+notebook > header tab:checked, notebook > header > tabs > tab:checked { border-color: #f0bf4e; }

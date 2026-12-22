@@ -1,23 +1,16 @@
 # Notice
 
-## Yaru-derived files
+## Drawn for this kit
 
-These were produced by recoloring files from the Ubuntu [Yaru](https://github.com/ubuntu/yaru) theme
-(packages `yaru-theme-icon`, `yaru-theme-gtk`, `yaru-theme-gnome-shell`). Yaru's artwork is licensed
-**CC-BY-SA-4.0** and its code **GPL-3.0+**; the modified files below stay under those terms
-(https://creativecommons.org/licenses/by-sa/4.0/, https://www.gnu.org/licenses/gpl-3.0.html).
-Modified: colors only.
+The Stark wallpaper, avatar, icons (`icons-cursor/Stark-Icons`), mouse pointers, sounds and terminal scenes are original work of this project, under the repository's MIT license.
 
-- `icons-cursor/Stark-Icons/`
-- `icons-cursor/Stark-Cursor/`
-- `ubuntu/Stark/` (GTK3/GTK4 theme) and `ubuntu/libadwaita-stark.css`
-- `gdm/gnome-shell-theme.gresource` (Yaru's shell theme with Stark colors and a generated login background)
+## Built on your machine from Yaru
 
-Yaru is copyright its contributors (Canonical Ltd. and the Yaru team).
+On Ubuntu the window theme and the login theme are made from the [Yaru](https://github.com/ubuntu/yaru) you have installed (artwork CC-BY-SA-4.0, code GPL-3.0+), by changing its colors. Nothing of Yaru is shipped here.
 
-## Downloaded at install time, not included
+## Window motion
 
-- [Burn My Windows](https://github.com/Schneegans/Burn-My-Windows) by Simon Schneegans, GPL-3.0.
+`motion/` and `desktop/effect.frag` are GPL-3.0-or-later. They follow [Burn My Windows](https://github.com/Schneegans/Burn-My-Windows) by Simon Schneegans and contributors.
 
 ## Downloaded on your machine, not included
 

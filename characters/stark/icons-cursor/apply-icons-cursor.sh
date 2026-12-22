@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the Stark icon theme (gold/dark-iron Yaru) and/or the Stark cursor (glowing gold outline). Run without sudo.
+# Installs the Stark icons and/or the Stark mouse pointer, both drawn for this kit. Run without sudo.
 set -euo pipefail
 cd "$(dirname "$0")"
 . ../../../lib.sh
@@ -15,19 +15,20 @@ if want icons; then
   install_theme Stark-Icons
   gtk-update-icon-cache -f -t "$ICONS/Stark-Icons" >/dev/null 2>&1 || true
   gsettings set org.gnome.desktop.interface icon-theme 'Stark-Icons'
+  python3 "$KIT_ROOT"/kit.py look icons Stark-Icons
   echo "  ✓ icons: Stark-Icons"
 fi
 
 if want cursor; then
-  install_theme Stark-Cursor
+  rm -rf "$ICONS/Stark-Cursor"; python3 -m tarfile -e Stark-Cursor.tar.xz "$ICONS" 2>/dev/null
   # legacy / Xwayland apps read the default cursor from ~/.icons/default
   mkdir -p "$HOME/.icons/default"
   [ -f "$HOME/.icons/default/index.theme" ] && [ ! -f "$HOME/.icons/default/index.theme.yours" ] \
     && ! grep -q Stark-Cursor "$HOME/.icons/default/index.theme" \
     && cp "$HOME/.icons/default/index.theme" "$HOME/.icons/default/index.theme.yours"
   printf '[Icon Theme]\nName=Default\nInherits=Stark-Cursor\n' > "$HOME/.icons/default/index.theme"
-  gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita'; sleep 0.5     # a real change makes running apps reload it
   gsettings set org.gnome.desktop.interface cursor-theme 'Stark-Cursor'
+  python3 "$KIT_ROOT"/kit.py look cursor Stark-Cursor
   # Make it stick everywhere: GTK settings files and the login-session environment can override gsettings
   size=$(gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null | grep -o '[0-9]\+' | head -1 || true); size=${size:-24}
   setini() {  # key value file

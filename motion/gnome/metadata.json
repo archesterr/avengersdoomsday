@@ -1,0 +1,7 @@
+{
+  "uuid": "character-motion@archesterr.github.io",
+  "name": "Character Motion",
+  "description": "Windows open and close through your character's own effect.",
+  "shell-version": [@VERSIONS@],
+  "version": 1
+}

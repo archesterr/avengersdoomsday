@@ -1,5 +1,5 @@
 # Stark for bash. ~/.bashrc sources this.
-# Off: `jarvis off` (reactions) / `jarvis anim off` (opening animation) / STARK_BANNER=0 (no banner) / STARK_PROMPT=0 (keep your prompt).
+# Off: `stark off` (reactions) / `stark anim off` (opening animation) / STARK_BANNER=0 (no banner) / STARK_PROMPT=0 (keep your prompt).
 case $- in *i*) ;; *) return 0 ;; esac
 . ~/.local/share/stark/stark-env.sh
 _STARK_OFF_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/stark/off
@@ -53,6 +53,8 @@ if [[ ${STARK_PROMPT:-1} != 0 && $PS1 == *'\u@\h'* ]]; then
   _stark_git() { local b; b=$(git symbolic-ref --short HEAD 2>/dev/null) && printf ' \001\033[38;2;235;171;23m\002 %s' "$b"; }
   PS1='\[\033[38;2;206;25;38m\]╭─\[\033[1;38;2;238;186;64m\]◆ \u\[\033[0;38;2;79;85;94m\] in \[\033[38;2;231;207;152m\]\w$(_stark_git)\n\[\033[38;2;206;25;38m\]╰─\[\033[38;2;238;186;64m\]❯\[\033[0m\] '
 fi
+[[ -z $(trap -p EXIT) ]] && trap '_stark_on && [[ -t 1 ]] && stark farewell' EXIT      # closing motion; never replaces a trap of yours
+[ -r ~/.local/share/stark/completion/stark.bash ] && . ~/.local/share/stark/completion/stark.bash              # Tab completion
 bind 'set colored-stats on' 2>/dev/null; bind 'set colored-completion-prefix on' 2>/dev/null
 
 [[ ${STARK_BANNER:-1} != 0 && -t 1 ]] && stark banner

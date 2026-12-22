@@ -21,7 +21,7 @@ t "bash: Doom in ~/.bashrc"          "grep -q doom/doom.bash $HOME/.bashrc"     
 if command -v fish >/dev/null; then
   t "fish: Doom in conf.d"           "[ -f \${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/doom.fish ]" "./apply-everything.sh doom --only fish"
 fi
-t "chafa (for the portrait)"         "command -v chafa"                                  "sudo apt install -y chafa"
+t "chafa (for the portrait)"         "command -v chafa"                                  "$(how chafa)"
 t "portrait picture"                 "[ -f $DOOM/doom-portrait.png ]"                    "doom wallpaper fetch && doom portrait   (or put your own at $DOOM/doom-portrait.png)"
 t "doom not turned off"              "[ ! -f \${XDG_CONFIG_HOME:-$HOME/.config}/doom/off ]" "doom on"
 
@@ -32,6 +32,9 @@ t "cursor files installed"           "[ -f $ICONS/Doom-Cursor/cursors/left_ptr ]
 t "no other cursor forced by the environment" "[ -z \"\${XCURSOR_THEME:-}\" ] || [ \"\${XCURSOR_THEME:-}\" = Doom-Cursor ]" "XCURSOR_THEME=\$XCURSOR_THEME is set in this session: log out and in (the installer wrote ~/.config/environment.d/50-doom-cursor.conf)"
 t "GTK settings.ini agree"           "! grep -hs '^gtk-cursor-theme-name=' ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini | grep -qv Doom-Cursor" "./apply-everything.sh doom"
 echo "  session: ${XDG_SESSION_TYPE:-unknown}. Some apps only pick up a new cursor after you log out and back in."
+
+echo "━━ WINDOW MOTION ━━"
+motion_doctor "./apply-everything.sh doom"
 
 echo "━━ WALLPAPER ━━"
 t "wallpapers downloaded"            "[ -n \"\$(ls -A $DOOM/wallpapers 2>/dev/null)\" ]" "doom wallpaper fetch"

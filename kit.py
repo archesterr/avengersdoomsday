@@ -6,7 +6,7 @@ character, and takes a character off again completely, so nothing of the last on
   kit.py detect            the apps and tools found on this machine
   kit.py remove            take every character off, back to what you had before
   (used by the install scripts: begin KIT PARTS, finish KIT PARTS, saved KIT, put SCHEMA KEY VALUE, look WHAT NAME,
-   ext-on UUID, terminals KIT BG FG CURSOR "16 COLORS")
+   ext-on UUID, stage, commit, write PATH VALUE ..., terminals KIT BG FG CURSOR "16 COLORS")
 
 It edits only its own lines in your files (.zshrc, k9s, VS Code ...); everything else in them stays as it is now."""
 import ast, glob, json, os, re, shutil, subprocess, sys, tarfile, time
@@ -28,8 +28,8 @@ MINE = re.compile(rf"(?:^|[\"'\s=]){NAME}(?:-Icons|-Cursor|\.profile)?(?=[\"'\s,
 CSS = re.compile(rf"{NAME}-THEME", re.I)
 # only these files are ours. ~/.config/doom is also where Doom Emacs keeps its config, so those folders are never deleted whole
 CONF_FILES = ("off", "no-anim", "components", "humor", "honesty", "callsign")
-KDE_FX = ("portal", "hexagon", "energize_a", "glitch")          # the KDE effects in vendor/
-BMW, UT = "burn-my-windows@schneegans.github.com", "user-theme@gnome-shell-extensions.gcampax.github.com"
+KDE_FX = ("character", "portal", "hexagon", "energize_a", "glitch")          # ours, then the ones older versions installed
+MOTION, BMW, UT = "character-motion@archesterr.github.io", "burn-my-windows@schneegans.github.com", "user-theme@gnome-shell-extensions.gcampax.github.com"
 IFACE, BG, SS = "org.gnome.desktop.interface", "org.gnome.desktop.background", "org.gnome.desktop.screensaver"
 DOCK = "org.gnome.shell.extensions.dash-to-dock"
 KEYS = ([(IFACE, k) for k in "gtk-theme icon-theme cursor-theme color-scheme accent-color".split()]
@@ -52,7 +52,7 @@ DESKS = {
 KWIN = [("kde:kwinrc:Plugins", f"{x}Enabled") for x in [f"{p}{e}" for p in ("", "kwin4_effect_") for e in ("scale", "fade", "glide")]
         + [f"kwin{v}_effect_{e}" for v in "56" for e in KDE_FX]]
 TERM = ("use-theme-colors background-color foreground-color bold-color-same-as-fg cursor-colors-set cursor-background-color cursor-foreground-color "
-        "highlight-colors-set highlight-background-color highlight-foreground-color palette").split()
+        "highlight-colors-set highlight-background-color highlight-foreground-color palette cursor-shape cursor-blink-mode").split()
 FF_PREFS = ['user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);', 'user_pref("browser.theme.content-theme", 0);',
             'user_pref("browser.theme.toolbar-theme", 0);']
 
@@ -143,6 +143,7 @@ def gkeys():
         for u in re.findall(r"[0-9a-f-]{8,}", sh("gsettings", "get", "org.gnome.Terminal.ProfilesList", "list").stdout):
             ks += [(f"org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:{u}/", k) for k in TERM]
     if shutil.which("ptyxis"):
+        ks += [("org.gnome.Ptyxis", "cursor-shape"), ("org.gnome.Ptyxis", "cursor-blink-mode")]
         u = sh("gsettings", "get", "org.gnome.Ptyxis", "default-profile-uuid").stdout.strip().strip("'")
         if u: ks.append((f"org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/{u}/", "palette"))
     d = desktop()
@@ -194,11 +195,85 @@ def greset(s, k):
 def snapshot(): return {f"{s} {k}": v for s, k in gkeys() if (v := gget(s, k))}
 
 
+# ---- one change instead of 150 ------------------------------------------------------------------------------------------
+# GNOME 46 can freeze for good when a settings change arrives while it cleans up after a wallpaper change: its garbage collector and its
+# dconf thread then wait for each other. So an install or removal writes to a private copy of the settings, and commit() sends the
+# difference as ONE change at the very end, with nothing right after it. That is also faster and does not flicker.
+# Without libdconf everything is written directly, as `gsettings` does it.
+STAGE = BASE / "stage"
+
+
+class Dconf:
+    """The settings database of $DCONF_PROFILE, as {path: value text}."""
+    def __init__(self):
+        import ctypes as C
+        self.C, self.g, self.d = C, C.CDLL("libglib-2.0.so.0"), C.CDLL("libdconf.so.1"); p, s = C.c_void_p, C.c_char_p
+        for lib, n, res, args in ((self.d, "dconf_client_new", p, []), (self.d, "dconf_client_list", p, [p, s, p]), (self.d, "dconf_client_read", p, [p, s]), (self.d, "dconf_changeset_new", p, []),
+                                  (self.d, "dconf_changeset_set", None, [p, s, p]), (self.d, "dconf_client_change_sync", C.c_int, [p, p, p, p, p]), (self.g, "g_variant_print", p, [p, C.c_int]),
+                                  (self.g, "g_variant_parse", p, [p, s, p, p, p]), (self.g, "g_free", None, [p]), (self.g, "g_strfreev", None, [p])):
+            f = getattr(lib, n); f.restype, f.argtypes = res, args
+        self.c = self.d.dconf_client_new()
+
+    def dump(self, where="/"):
+        C, out, n = self.C, {}, self.C.c_int(); l = self.d.dconf_client_list(self.c, where.encode(), C.byref(n)); names = [x.decode() for x in C.cast(l, C.POINTER(C.c_char_p))[:n.value]]; self.g.g_strfreev(l)
+        for x in names:
+            if x.endswith("/"): out.update(self.dump(where + x)); continue
+            v = self.d.dconf_client_read(self.c, (where + x).encode())
+            if v: t = self.g.g_variant_print(v, 1); out[where + x] = C.cast(t, C.c_char_p).value.decode(); self.g.g_free(t)
+        return out
+
+    def write(self, change):
+        """{path: value text, or None to reset}, all of it as one change."""
+        if not change: return
+        cs, err = self.d.dconf_changeset_new(), self.C.c_void_p()
+        for k, v in change.items():
+            val = None if v is None else self.g.g_variant_parse(None, v.encode(), None, None, None)
+            if v is not None and not val: raise ValueError(f"{k}: {v}")
+            self.d.dconf_changeset_set(cs, k.encode(), val)
+        if not self.d.dconf_client_change_sync(self.c, cs, None, None, self.C.byref(err)): raise OSError("dconf did not take the change")
+
+
+def staged(): return os.environ.get("DCONF_PROFILE", "").startswith(str(STAGE))
+
+
+def stage():
+    """Start a private copy of your settings. Returns its profile, or None where that isn't possible."""
+    if staged(): return None
+    try:
+        prof = os.environ.get("DCONF_PROFILE", ""); f = Path(prof) if prof.startswith("/") else Path("/etc/dconf/profile") / (prof or "user"); lines = (read(f) or "user-db:user\n").split("\n")
+        i, name = next((i, l.strip()[8:]) for i, l in enumerate(lines) if l.strip() and not l.strip().startswith("#")); live = CFG / "dconf" / name
+        if not lines[i].strip().startswith("user-db:") or not live.is_file() or os.environ.get("GSETTINGS_BACKEND", "dconf") != "dconf": return None
+        copy = f"character_kit_{os.getpid()}"      # letters, digits and _ only: it becomes a D-Bus name
+        before = Dconf().dump(); unstage(); STAGE.mkdir(parents=True); shutil.copyfile(live, CFG / "dconf" / copy)
+        lines[i] = f"user-db:{copy}"; (STAGE / "profile").write_text("\n".join(lines)); write(STAGE / "before.json", json.dumps(before)); write(STAGE / "outer", prof)
+        os.environ["DCONF_PROFILE"] = str(STAGE / "profile")
+        test = "/org/archesterr/character-kit"; Dconf().write({test: "true"}); ok = Dconf().dump().get(test); Dconf().write({test: None})            # does it really take a change?
+        if ok and Dconf().dump() == before: return str(STAGE / "profile")
+    except (OSError, ValueError, AttributeError, StopIteration): pass
+    os.environ.pop("DCONF_PROFILE", None); unstage(); return None
+
+
+def commit():
+    """What changed in the private copy goes to your real settings, in one go."""
+    if not staged(): return
+    before, now = json.loads(read(STAGE / "before.json")), Dconf().dump(); outer, inner = read(STAGE / "outer"), os.environ.pop("DCONF_PROFILE")
+    if outer: os.environ["DCONF_PROFILE"] = outer
+    try:
+        live, ch = Dconf(), {k: now.get(k) for k in {*before, *now} if before.get(k) != now.get(k)}
+        live.write(ch); write(STAGE / "before.json", json.dumps(now))
+    finally: os.environ["DCONF_PROFILE"] = inner
+
+
+def unstage():
+    for p in (*(CFG / "dconf").glob("character_kit_*"), *Path(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent").glob("dconf/character_kit_*")): rm(p)
+    rm(STAGE)
+
+
 # ---- the originals ------------------------------------------------------------------------------------------------------
 def our_files(k):
     """What a kit keeps in ~/.local/share/<kit>."""
     d = SHARE / k
-    names = {"rollback", "state", "backup", "icons-cursor.prev", "chrome-theme", "terminals", "anim", "current", "app-themes", "wallpapers", f"p10k-{k}.zsh", k}
+    names = {"rollback", "state", "backup", "icons-cursor.prev", "chrome-theme", "terminals", "anim", "current", "app-themes", "wallpapers", "wallpapers.txt", "toolkit.py", "persona.py", "__pycache__", "completion", f"p10k-{k}.zsh", k}
     return [p for p in d.iterdir() if p.name in names or p.name.startswith((f"{k}-", f"{k}."))] if d.is_dir() else []
 
 
@@ -231,7 +306,7 @@ def legacy_originals():
 def record():
     ext = {}
     if shutil.which("gnome-extensions"):
-        have, on = sh("gnome-extensions", "list").stdout.split(), sh("gnome-extensions", "list", "--enabled").stdout.split()
+        have, off = sh("gnome-extensions", "list").stdout.split(), ext_list("disabled-extensions"); on = [u for u in ext_list("enabled-extensions") if u not in off]      # the settings, not the running shell: it may not know the latest yet
         ext = {u: "on" if u in on else "off" if u in have else "absent" for u in (BMW, UT)}
     o = {"gsettings": snapshot(), "apps": {a: l for a in app_files() if (l := app_line(a))}, "ext": ext, "avatar": None,
          "firefox": {str(d): [p for p in FF_PREFS if p in (read(d / "user.js") or "")] for d in firefox_dirs()}}
@@ -348,7 +423,10 @@ def restore_gsettings(o, applied):
         if want and gget(s, k) != want: gput(s, k, want)
 
 
-def restore_extensions(o, keep_bmw):
+def restore_extensions(o, keep):
+    """Ours goes (its files stay when the next character brings its own effect); yours are on or off again as they were."""
+    ext_set(MOTION, False)
+    if not keep: rm(SHARE / "gnome-shell/extensions" / MOTION)
     prof = CFG / "burn-my-windows/profiles"
     for k in KITS: rm(prof / f"{k}.conf")
     for d in [Path(f"{prof}.yours")] + [Path(f"{prof}.pre-{k}") for k in KITS]:
@@ -357,14 +435,20 @@ def restore_extensions(o, keep_bmw):
         rm(d)
     if prof.is_dir() and not any(prof.iterdir()): rm(prof.parent)
     for u, was in o.get("ext", {}).items():
-        if was == "on" or (u == BMW and keep_bmw): continue
-        ext_set(u, False)
+        if u == BMW and was == "on" and keep: continue                                       # the next character switches it off again anyway
+        ext_set(u, was == "on")
         if was == "absent" and u == BMW: sh("gnome-extensions", "uninstall", u); rm(SHARE / "gnome-shell/extensions" / u)
     for e in ("5", "6"):
         for n in KDE_FX:
             d, rc = SHARE / f"kwin/effects/kwin{e}_effect_{n}", CFG / "kwinrc"; t = read(rc)
             if d.exists() and t: write(rc, re.sub(rf"\[Effect-{d.name}\]\n(?:[^\[\n][^\n]*\n)*\n?", "", t))
             rm(d)
+
+
+def ext_list(key):
+    try: l = ast.literal_eval(gget("org.gnome.shell", key).replace("@as ", ""))
+    except (ValueError, SyntaxError): l = None
+    return l if isinstance(l, list) else []
 
 
 def ext_set(u, on):
@@ -378,10 +462,10 @@ def ext_set(u, on):
 
 
 def effects_fit():
-    """Is the effects extension here, in a version that knows this GNOME? After an Ubuntu upgrade it may not."""
+    """Is the motion extension here, made for this GNOME? After an Ubuntu upgrade it may not be."""
     v = re.search(r"\d+", sh("gnome-shell", "--version").stdout)
     for d in (SHARE, Path("/usr/share"), Path("/usr/local/share")):
-        t = read(d / "gnome-shell/extensions" / BMW / "metadata.json")
+        t = read(d / "gnome-shell/extensions" / MOTION / "metadata.json")
         if t: return bool(v) and v[0] in json.loads(t)["shell-version"]          # yours wins over the system's, as in GNOME
     return False
 
@@ -407,13 +491,13 @@ def terminals(k, bg, fg, cur, colors):
         cfg.parent.mkdir(parents=True, exist_ok=True); t = read(cfg) or ""
         if line not in t: write(cfg, line + "\n" + t if top else t + ("" if t.endswith("\n") or not t else "\n") + line + "\n")
     if "kitty" in parts:
-        f = d / "kitty.conf"; f.write_text(f"foreground {fg}\nbackground {bg}\ncursor {cur}\nselection_background {cur}\nselection_foreground {bg}\nactive_tab_background {cur}\nactive_tab_foreground {bg}\n"
+        f = d / "kitty.conf"; f.write_text(f"foreground {fg}\nbackground {bg}\ncursor {cur}\nselection_background {cur}\nselection_foreground {bg}\ncursor_shape beam\ncursor_beam_thickness 1.8\ncursor_text_color {bg}\nactive_tab_background {cur}\nactive_tab_foreground {bg}\n"
                                            + "".join(f"color{i} {x}\n" for i, x in enumerate(c)))
         hook(CFG / "kitty/kitty.conf", f"include {f}"); sh("pkill", "-USR1", "-x", "kitty")          # kitty re-reads its config
     names = "black red green yellow blue magenta cyan white".split()
     if "alacritty" in parts:
         f = d / "alacritty.toml"; cfg = CFG / "alacritty/alacritty.toml"
-        f.write_text(f'[colors.primary]\nbackground = "{bg}"\nforeground = "{fg}"\n[colors.cursor]\ntext = "{bg}"\ncursor = "{cur}"\n'
+        f.write_text(f'[colors.primary]\nbackground = "{bg}"\nforeground = "{fg}"\n[colors.cursor]\ntext = "{bg}"\ncursor = "{cur}"\n[cursor]\nstyle = {{ shape = "Beam", blinking = "On" }}\nthickness = 0.2\n'
                      + "".join(f"[colors.{g}]\n" + "".join(f'{n} = "{c[o + i]}"\n' for i, n in enumerate(names)) for g, o in (("normal", 0), ("bright", 8))))
         m = re.search(r"(\d+)\.(\d+)", sh("alacritty", "--version").stdout); new = not m or (int(m[1]), int(m[2])) >= (0, 14); t = read(cfg) or ""
         if (CFG / "alacritty/alacritty.yml").exists() and not cfg.exists(): say(f"Alacritty still uses its old .yml config: run 'alacritty migrate', then install again")
@@ -421,10 +505,10 @@ def terminals(k, bg, fg, cur, colors):
         elif new and re.search(r"^\[general\]", t, re.M): write(cfg, re.sub(r"^(\[general\][^\n]*\n)", lambda m: m[1] + f'import = ["{f}"]\n', t, count=1, flags=re.M))
         else: hook(cfg, f'{"general." if new else ""}import = ["{f}"]', top=True)
     if "foot" in parts:
-        f = d / "foot.ini"; f.write_text(f"[colors]\nforeground={fg[1:]}\nbackground={bg[1:]}\n" + "".join(f"{g}{i}={c[o + i][1:]}\n" for g, o in (("regular", 0), ("bright", 8)) for i in range(8)))
+        f = d / "foot.ini"; f.write_text(f"[cursor]\nstyle=beam\nblink=yes\ncolor={bg[1:]} {cur[1:]}\n[colors]\nforeground={fg[1:]}\nbackground={bg[1:]}\n" + "".join(f"{g}{i}={c[o + i][1:]}\n" for g, o in (("regular", 0), ("bright", 8)) for i in range(8)))
         hook(CFG / "foot/foot.ini", f"include={f}", top=True)
     if "ghostty" in parts:
-        f = d / "ghostty.conf"; f.write_text(f"background = {bg}\nforeground = {fg}\ncursor-color = {cur}\n" + "".join(f"palette = {i}={x}\n" for i, x in enumerate(c)))
+        f = d / "ghostty.conf"; f.write_text(f"background = {bg}\nforeground = {fg}\ncursor-color = {cur}\ncursor-style = bar\n" + "".join(f"palette = {i}={x}\n" for i, x in enumerate(c)))
         hook(CFG / "ghostty/config", f"config-file = {f}")
     if "konsole" in parts:
         sec = lambda n, h: f"[{n}]\nColor={rgb(h)}\n\n"
@@ -432,7 +516,7 @@ def terminals(k, bg, fg, cur, colors):
         body += "".join(sec(f"Color{i}", c[i]) + sec(f"Color{i}Intense", c[i + 8]) for i in range(8))
         K = SHARE / "konsole"; K.mkdir(parents=True, exist_ok=True); (K / f"{T}.colorscheme").write_text(body)
         old = (load().get("original") or {}).get("apps", {}).get("konsole", "").strip().split("=", 1)[-1]                    # your own profile stays the parent: font, size, shell
-        (K / f"{T}.profile").write_text(f"[Appearance]\nColorScheme={T}\n\n[General]\nName={T}\nParent={K / old if old and (K / old).exists() else 'FALLBACK/'}\n")
+        (K / f"{T}.profile").write_text(f"[Appearance]\nColorScheme={T}\n\n[Cursor Options]\nCursorShape=1\nUseCustomCursorColor=true\nCustomCursorColor={rgb(cur)}\n\n[General]\nName={T}\nParent={K / old if old and (K / old).exists() else 'FALLBACK/'}\n")
         rc = CFG / "konsolerc"; t = read(rc) or ""; l = f"DefaultProfile={T}.profile\n"
         if re.search(r"^DefaultProfile=", t, re.M): t = re.sub(r"^DefaultProfile=.*\n?", l, t, flags=re.M)
         elif "[Desktop Entry]\n" in t: t = t.replace("[Desktop Entry]\n", "[Desktop Entry]\n" + l, 1)
@@ -440,6 +524,7 @@ def terminals(k, bg, fg, cur, colors):
         rc.parent.mkdir(parents=True, exist_ok=True); write(rc, t)
     if "xfceterm" in parts:
         for key, v in (("foreground", fg), ("background", bg), ("cursor", cur), ("palette", ";".join(c)), ("cursor-use-default", "false")): gput("xfconf:xfce4-terminal", f"/color-{key}", v)
+        gput("xfconf:xfce4-terminal", "/misc-cursor-shape", "TERMINAL_CURSOR_SHAPE_IBEAM"); gput("xfconf:xfce4-terminal", "/misc-cursor-blinks", "true")
         (SHARE / "xfce4/terminal/colorschemes").mkdir(parents=True, exist_ok=True)
         (SHARE / f"xfce4/terminal/colorschemes/{k}.theme").write_text(f"[Scheme]\nName={T}\nColorForeground={fg}\nColorBackground={bg}\nColorCursor={cur}\nColorPalette={';'.join(c)}\n")
     if desktop() == "kde" and "desktop" in parts:
@@ -563,6 +648,9 @@ def remove():
     if gdm_kits(): st["original"], st["active"] = st.get("original"), None; save(st)
     else: rm(STATE); rm(BASE / "original-avatar")
     rm(HOME / ".local/bin/avengers") if (HOME / ".local/bin/avengers").is_symlink() else None
+    for p in [CFG / n for n in "alacritty foot ghostty kitty fastfetch fish/conf.d fish environment.d gtk-3.0 gtk-4.0".split()] + [SHARE / "konsole", HOME / ".themes", HOME / ".icons/default", HOME / ".icons", HOME / ".vim/colors", HOME / ".vim"]:
+        try: p.rmdir()                                                                 # only if nothing is in it
+        except OSError: pass
     print("Removed. Log out and back in once." if not left else "Removed, except:\n  " + "\n  ".join(left))
     say(f"safety copies stay in {BASE}/backup (delete the folder when you're happy)")
     return 1 if left else 0
@@ -603,12 +691,20 @@ if __name__ == "__main__":
     elif c == "put" and len(a) == 3: gput(*a)
     elif c == "effects-fit": sys.exit(not effects_fit())
     elif c == "look" and len(a) == 2: look(*a)
-    elif c == "ext-on" and a: ext_set(a[0], True)
+    elif c in ("ext-on", "ext-off") and a: ext_set(a[0], c == "ext-on")
     elif c == "terminals" and len(a) == 5: terminals(*a)
     elif c == "finish" and len(a) == 2 and a[0] in KITS: finish(*a)
     elif c == "saved": st = load(); print(st.get("parts", "") if st.get("active") == a[0] else "")
     elif c == "active": print(active() or (installed() + [""])[0])
     elif c == "status": status()
-    elif c == "remove": sys.exit(remove())
+    elif c == "remove":
+        mine_ = stage()
+        try: rc = remove(); mine_ and commit()                                      # inside another install, that one sends it
+        finally: mine_ and unstage()
+        sys.exit(rc)
+    elif c == "stage": print(stage() or "")
+    elif c == "commit": commit()
+    elif c == "unstage": unstage()
+    elif c == "write": Dconf().write(dict(zip(a[::2], a[1::2])))
     elif c == "detect": sys.exit(subprocess.run(["bash", "-c", '. "$1"; print_detected', "_", str(Path(__file__).resolve().parent / "lib.sh")]).returncode)
     else: print(__doc__)
