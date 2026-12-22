@@ -27,8 +27,8 @@ safe_edit() {
 }
 
 # One character at a time: our own lines come back if the other kit paused them, the other kit's lines are paused.
-OTHER=stark   # the other character kit
-for f in "$HOME/.zshrc" "$HOME/.bashrc"; do [ -f "$f" ] && sed -i "s|^# paused by $OTHER-ubuntu: ||" "$f"; done
+OTHERS="stark interstellar"   # the other character kits
+for f in "$HOME/.zshrc" "$HOME/.bashrc"; do [ -f "$f" ] && sed -i -E "s/^# paused by [a-z]+(-ubuntu)?: //" "$f"; done
 rm -f "$CFG/fish/conf.d/doom.fish.paused"
 
 if want zsh && has zsh; then
@@ -57,10 +57,12 @@ if want fish && has fish; then
   echo "  ✓ fish  (~/.config/fish/conf.d/doom.fish)"
 fi
 
-for f in "$HOME/.zshrc" "$HOME/.bashrc"; do
-  if [ -f "$f" ] && grep -q "^[^#].*\.local/share/$OTHER/" "$f"; then
-    sed -i -E "s|^([^#].*\.local/share/$OTHER/.*)$|# paused by doom-ubuntu: \1|" "$f"; echo "  (paused $OTHER-ubuntu's lines in $f - one character per terminal)"
-  fi
+for OTHER in $OTHERS; do
+  for f in "$HOME/.zshrc" "$HOME/.bashrc"; do
+    if [ -f "$f" ] && grep -q "^[^#].*\.local/share/$OTHER/" "$f"; then
+      sed -i -E "s|^([^#].*\.local/share/$OTHER/.*)$|# paused by doom-ubuntu: \1|" "$f"; echo "  (paused $OTHER's lines in $f - one character per terminal)"
+    fi
+  done
+  [ -f "$CFG/fish/conf.d/$OTHER.fish" ] && mv -f "$CFG/fish/conf.d/$OTHER.fish" "$CFG/fish/conf.d/$OTHER.fish.paused" && echo "  (paused $OTHER in fish)"
 done
-[ -f "$CFG/fish/conf.d/$OTHER.fish" ] && mv -f "$CFG/fish/conf.d/$OTHER.fish" "$CFG/fish/conf.d/$OTHER.fish.paused" && echo "  (paused $OTHER-ubuntu in fish)"
 echo "  Open a new terminal. Try: doom fire · doom vortex · doom storm · doom spell · doom say Kneel"

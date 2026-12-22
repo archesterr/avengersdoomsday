@@ -1,6 +1,6 @@
 # doom-ubuntu
 
-An emerald-and-iron, Doctor Doom themed desktop for **Ubuntu 24.04 / GNOME 46**: one command themes the shell, apps, terminal, icons, cursor, sounds, window effects and login screen, and one command puts everything back.
+An emerald-and-iron, Doctor Doom themed desktop for **Ubuntu 22.04 – 26.04 (GNOME 42 – 50)**: one command themes the shell, apps, terminal, icons, cursor, sounds, window effects and login screen, and one command puts everything back.
 
 Palette: emerald, jade, steel and dark iron. No red, no yellow, no white.
 
@@ -23,6 +23,12 @@ Palette: emerald, jade, steel and dark iron. No red, no yellow, no white.
 | Wallpapers | Reads your monitor count and resolutions, downloads about 10 Doctor Doom wallpapers that fit them from [4kwallpapers.com](https://4kwallpapers.com/doctor-doom) (to your machine only), and changes them at random at login and every 30 minutes |
 | Extras | Emerald window-open/close effects (installs [Burn My Windows](https://extensions.gnome.org/extension/4679/burn-my-windows/)), a Doom sound theme |
 | Safety | A restore point before every run, per-module rollback, a full rollback and a `--dry-run` (see `ROLLBACK.md`) |
+
+## Which Ubuntu?
+
+Ubuntu **22.04, 24.04, 25.10 and 26.04** (GNOME 42 to 50, X11 or Wayland), and any Ubuntu flavor for the terminal and app parts. At install time the desktop theme and the login screen are **built from the Yaru that is installed on your machine**, so they match your GNOME version; if that fails, the shipped copy (made from Ubuntu 24.04) is used. Monitors are read from the session itself (Mutter on Wayland, xrandr on X11). On a desktop that is not GNOME 42+, the desktop parts are skipped and the terminal and apps still install. The installer prints what it found: `Ubuntu 26.04, GNOME 50, wayland session, Python 3.14`.
+
+Honest limit: built and tested on 24.04 and with simulated GNOME 42, 46 and 50 environments; the real 22.04, 25.10 and 26.04 desktops are on you to confirm. If something looks off, run `doom doctor`.
 
 ## Install
 
@@ -101,7 +107,7 @@ Modules: `magic` (doom command + bash/zsh/fish), `sounds windows wallpapers wall
 
 ## Status and limits
 
-- Developed for Ubuntu 24.04.x with GNOME 46. Other versions may need tweaks.
+- Developed on Ubuntu 24.04 (GNOME 46); see *Which Ubuntu?* above for the other releases.
 - The installer moves the banner line above Powerlevel10k's instant-prompt block in `~/.zshrc`, which keeps the banner and animation working; `doom summon` plays the animation on demand.
 - The profile picture can't be rolled back by script (set it again in Settings > System > Users).
 - Not included: Discord and Spotify themes (they need client mods that break those apps' terms), a boot-screen theme.

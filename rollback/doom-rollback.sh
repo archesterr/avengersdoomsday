@@ -32,9 +32,9 @@ m_magic() {   # the doom command + Doom in bash, zsh and fish
   done
   run rm -f "$DOOM/doom" "$DOOM/doom-env.sh" "$DOOM/doom.zsh" "$DOOM/doom.bash" "$DOOM/doom-magic.zsh" "$DOOM/doom-banner.zsh" \
     "$HOME/.local/bin/doom" "$CFG/fish/conf.d/doom.fish" "$CFG/doom/off" "$CFG/doom/no-anim"
-  local OTHER=stark   # the other character kit: its lines come back
+  local OTHER   # the other character kits: their lines come back
   for f in "$HOME/.zshrc" "$HOME/.bashrc"; do [ -f "$f" ] && [ "$DRY" = 0 ] && sed -i "s|^# paused by doom-ubuntu: ||" "$f"; done
-  [ -f "$CFG/fish/conf.d/$OTHER.fish.paused" ] && run mv -f "$CFG/fish/conf.d/$OTHER.fish.paused" "$CFG/fish/conf.d/$OTHER.fish"
+  for OTHER in stark interstellar; do [ -f "$CFG/fish/conf.d/$OTHER.fish.paused" ] && run mv -f "$CFG/fish/conf.d/$OTHER.fish.paused" "$CFG/fish/conf.d/$OTHER.fish"; done
   say "doom command and shell magic removed from bash, zsh and fish (open a new terminal)"
 }
 m_sounds() {
